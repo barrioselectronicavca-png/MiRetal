@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MiRental</title>
 <!-- MiRental (antes MiRetal) -->
-<meta name="miretal-version" content="1.0.7">
+<meta name="miretal-version" content="1.0.8">
 <meta name="claude:search" content="MiRental: software de gestión para empresas de alquiler de sonido e iluminación, con inventario de equipos, combos para eventos como 15 años, contactos, presupuestos formales en PDF con logo para enviar por WhatsApp y calendario de eventos con lista de carga. Diseño minimalista moderno en blanco y negro, con mucho espacio, letras grandes y barra de íconos abajo en el celular, al estilo de las apps de Apple o Notion.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -180,9 +180,10 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function go(t){tab=t;render();scrollTo(0,0)}
 const HOST=!!(window.chrome&&window.chrome.webview),VER=(document.querySelector('meta[name="miretal-version"]')||{}).content||'1.0.0';
 const hostSend=o=>{if(HOST)try{window.chrome.webview.postMessage(JSON.stringify(o))}catch(e){}};
-let identRes=null,saveMsg='';
+let identRes=null,saveMsg='';const shortRes={};
 if(HOST)window.chrome.webview.addEventListener('message',e=>{const d=String(e.data||'');
-  if(d.startsWith('ident:')){try{identRes&&identRes(JSON.parse(d.slice(6)))}catch(x){}}
+  if(d.startsWith('short:')){try{const o=JSON.parse(d.slice(6));shortRes[o.rid]&&shortRes[o.rid](o)}catch(x){}}
+  else if(d.startsWith('ident:')){try{identRes&&identRes(JSON.parse(d.slice(6)))}catch(x){}}
   else if(d.startsWith('saved:')){toast(saveMsg||'Guardado en '+d.slice(6));saveMsg=''}
   else if(d.startsWith('backup-ok:'))toast('Copia guardada en Documentos\\MiRental\\Respaldos');
   else if(d.startsWith('backup-silent:')){}
@@ -205,7 +206,8 @@ async function ident(){if(MID)return;const r=await new Promise(res=>{identRes=re
   if(!MID){MID=lg('miretal_mid')||'';if(!/^MRT-/.test(MID)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',x=[...crypto.getRandomValues(new Uint8Array(12))].map(v=>A[v%A.length]).join('');MID='MRT-'+x.slice(0,4)+'-'+x.slice(4,8)+'-'+x.slice(8)}lset('miretal_mid',MID)}
   const l0=+lg('miretal_t0')||0;T0=Math.min(...[T0,l0].filter(Boolean))||Date.now();lset('miretal_t0',String(T0))}
 const b64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function verifyKey(key){try{const [pl,sg]=String(key).trim().replace(/\s+/g,'').split('.');if(!pl||!sg)return null;
+async function verifyShort(k){if(!HOST)return null;const rid=uid();const r=await new Promise(res=>{shortRes[rid]=res;hostSend({type:'miretal-short',key:k,rid});setTimeout(()=>res(null),4000)});delete shortRes[rid];return r&&r.ok?{m:MID,t:r.e?'S':'P',e:r.e||'',c:''}:null}
+async function verifyKey(key){const kk=String(key||'').trim().toUpperCase().replace(/[\s-]/g,'');if(/^[A-Z2-9]{12}$/.test(kk))return verifyShort(kk);try{const [pl,sg]=String(key).trim().replace(/\s+/g,'').split('.');if(!pl||!sg)return null;
   const pk=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
   if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pk,b64u(sg),b64u(pl)))return null;
   const [m,t,e,c]=new TextDecoder().decode(b64u(pl)).split('|');return{m,t,e,c}}catch(e){return null}}
@@ -218,7 +220,7 @@ async function licEval(){if(!HOST){LIC.status='off';return}await ident();const n
   if(rolled||left<=0)Object.assign(LIC,{status:'expired',days:0,reason:rolled?'Se detectó un cambio de fecha en la computadora.':'Terminó tu prueba gratis de '+TRIAL+' días.'});
   else Object.assign(LIC,{status:'trial',days:left})}
 async function licActivate(key){const v=await verifyKey(key);
-  if(!v)return{ok:false,msg:'La clave no es válida. Revisá que esté completa.'};
+  if(!v)return{ok:false,msg:'La clave no es válida o es de otra computadora. Revisá que esté completa.'};
   if(v.m!==MID)return{ok:false,msg:'Esa clave es para otra computadora (código '+v.m+').'};
   if(v.e&&+v.e.replace(/-/g,'')<ymd())return{ok:false,msg:'Esa clave ya venció.'};
   lset('miretal_license',String(key).trim().replace(/\s+/g,''));await licEval();renderLic();return{ok:true,msg:'¡Licencia activada! Gracias por usar MiRental.'}}
@@ -229,7 +231,7 @@ const buyWa=(pl,pr)=>'https://wa.me/'+VEND+'?text='+encodeURIComponent('Hola, qu
 function buyBox(){return`<div style="display:grid;gap:10px"><h3>Comprar MiRental</h3><p class="mut" style="margin:0">Elegí tu plan. Coordinás el pago por WhatsApp con Electrónica Barrios y te enviamos la clave de activación al instante.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px">${PLANES.map(([n,d,pr,tag])=>`<a class="card" href="${buyWa(n,pr)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:grid;gap:4px;background:var(--bg);border:${tag?'2px solid var(--ink)':'1px solid var(--soft2)'}">${tag?`<span class="chip" style="justify-self:start;background:var(--ink);color:var(--bg)">${tag}</span>`:''}<b style="font-size:18px">${n}</b><b style="font-size:24px;letter-spacing:-.02em">${gs(pr)}</b><span class="mut" style="font-size:14px">${d}</span><span style="color:var(--acc);font-weight:600;font-size:14px;margin-top:6px">Comprar por WhatsApp →</span></a>`).join('')}</div></div>`}
 function licBox(){return`<p class="mut" style="margin:0">Código de esta computadora. Envialo para recibir tu clave:</p><div class="code">${esc(MID)}</div>
-  <label class="fld"><span>Pegá acá tu clave de licencia</span><textarea id="licKey" spellcheck="false" style="font:12px ui-monospace,Consolas,monospace;min-height:80px"></textarea></label><div id="licMsg" class="warn" style="min-height:20px"></div>
+  <label class="fld"><span>Pegá acá tu clave de licencia</span><input id="licKey" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-XXXX" style="font:600 20px ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;text-align:center"></label><div id="licMsg" class="warn" style="min-height:20px"></div>
   <div class="row"><button class="btn" data-act="licAct">Activar</button><button class="btn ghost" data-act="licCopy">Copiar código</button><a class="btn wa" href="${licWa()}" target="_blank" rel="noopener">Pedir clave por WhatsApp</a></div>`}
 function renderLic(){const ub=$('#updBtn');if(ub)ub.hidden=!HOST;const b=$('#lic');if(b){b.hidden=!HOST||LIC.status==='off';b.className='lic'+(LIC.status!=='licensed'||daysTo(LIC.exp)<=5?' w':'');
     b.textContent=LIC.status==='licensed'?(LIC.exp?'Suscripción activa':'Licencia activa'):LIC.status==='trial'?'Prueba · '+LIC.days+(LIC.days===1?' día':' días'):'Activar MiRental'}
