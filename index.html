@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiRetal</title>
+<meta name="miretal-version" content="1.0.4">
+<meta name="claude:search" content="MiRetal: software de gestión para empresas de alquiler de sonido e iluminación, con inventario de equipos, combos para eventos como 15 años, contactos, presupuestos formales en PDF con logo para enviar por WhatsApp y calendario de eventos con lista de carga. Diseño minimalista moderno en blanco y negro, con mucho espacio, letras grandes y barra de íconos abajo en el celular, al estilo de las apps de Apple o Notion.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: minimalista moderno, calmo y preciso, al estilo Apple o Notion
+IDEA: una hoja en blanco ordenada: solo lo necesario, cada cosa con aire
+PICTURE: el próximo evento con su fecha enorme en negro, arriba del inicio
+COLOUR and TYPE: blanco, negro y grises suaves; un único acento azul para enlaces y estados; Inter en pesos fuertes para títulos
+LAYOUT: barra superior fina con el menú en texto; en el celular, barra de íconos abajo; una columna ancha centrada */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#111111,#f5f5f7);--mut:light-dark(#6e6e73,#98989d);--line:light-dark(#ececee,#232325);--soft:light-dark(#f5f5f7,#161618);--soft2:light-dark(#ebebef,#232326);--acc:light-dark(#0a66ff,#4d94ff);--cor:light-dark(#d70015,#ff453a);--ok:light-dark(#1a7f37,#30d158);--pri:light-dark(#111111,#f5f5f7);--onpri:light-dark(#ffffff,#000000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.025em;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mut{color:var(--mut)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.8) blur(18px);-webkit-backdrop-filter:saturate(1.8) blur(18px);border-bottom:1px solid var(--line)}
+.tbin{max-width:1080px;margin:0 auto;padding:0 32px;height:60px;display:flex;align-items:center;gap:28px}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.03em;white-space:nowrap}
+#nav{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.nv{background:none;border:0;color:var(--mut);font-weight:500;font-size:14.5px;font-family:inherit;padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:36px;display:flex;align-items:center;gap:10px}
+.nv{flex:none}.brand,.tb-r>*{flex:none}
+#mode{display:none!important}.tbin,.wrap{max-width:1280px!important}
+@media(max-width:1240px){.tbin{gap:12px}.nv{padding:8px 8px;font-size:14px}}
+@media(min-width:1024px) and (max-width:1120px){.nv{padding:8px 6px;font-size:13.5px}}
+.nv:hover{color:var(--ink)}.nv.on{color:var(--ink);background:var(--soft);font-weight:600}
+.nv svg.i{display:none}
+.tb-r{display:flex;align-items:center;gap:14px;margin-left:auto}
+#mode{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px;overflow:hidden;border:0;cursor:pointer;padding:0}.av img{width:100%;height:100%;object-fit:contain;background:#fff}
+main{padding:48px 0 80px}.wrap{max-width:1080px;margin:0 auto;padding:0 32px}
+.bnav{display:none}
+@media(max-width:600px){#updBtn .ut{display:none}#updBtn svg{margin:0!important}.tb-r{gap:8px}}
+.lic{border:0;border-radius:999px;padding:6px 12px;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;background:var(--soft);color:var(--ink);white-space:nowrap}.lic.w{background:color-mix(in srgb,var(--cor) 12%,transparent);color:var(--cor)}
+#licWall{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}#licWall .box{width:min(640px,100%);display:grid;gap:14px}#licWall h2{font-size:clamp(30px,6vw,44px);font-weight:800}
+.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:.06em;background:var(--soft);border-radius:14px;padding:14px;text-align:center;user-select:all}
+@media(max-width:1023px){#nav,#mode{display:none}.tbin{padding:0 20px;height:54px}.wrap{padding:0 20px}main{padding:28px 0 110px}
+.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:6;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:saturate(1.8) blur(18px);-webkit-backdrop-filter:saturate(1.8) blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+.bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--mut);font-weight:500;font-size:10.5px;font-family:inherit;padding:6px 0;min-height:50px;cursor:pointer}.bnav button.on{color:var(--ink);font-weight:600}}
+.fab{position:fixed;right:20px;bottom:92px;z-index:6;width:54px;height:54px;border-radius:50%;border:0;background:var(--pri);color:var(--onpri);box-shadow:0 10px 30px #0003;display:none;place-items:center;cursor:pointer}
+@media(max-width:1023px){.fab.show{display:grid}}
+</style>
+<header class="topbar"><div class="tbin"><span class="brand">MiRetal</span><nav id="nav"></nav><div class="tb-r"><span id="mode">Cargando…</span><button class="lic" id="updBtn" data-act="upd" hidden title="Buscar una versión nueva de MiRetal"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:4px"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="ut">Actualizar</span></button><button class="lic" id="lic" data-act="licSheet" hidden></button><button class="av" id="av" data-tab="ajustes" aria-label="Ajustes de la empresa">M</button></div></div></header>
+<span id="biz" hidden></span><span id="bizS" hidden></span>
+<style>
+.btn{font-weight:600;font-size:15px;font-family:inherit;background:var(--pri);color:var(--onpri);border:0;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:opacity .15s}
+.btn:hover{opacity:.82}.btn.ghost{background:var(--soft);color:var(--ink)}.btn.wa{background:#25d366;color:#fff}.btn.red{background:none;color:var(--cor);padding-inline:12px}.btn.sm{min-height:34px;padding:6px 14px;font-size:14px}
+:is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.end{justify-content:flex-end}.sp{justify-content:space-between}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin:0 0 28px}.hd h2{font-size:clamp(32px,5vw,44px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+.card{background:var(--soft);border-radius:20px;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.stat{display:grid;gap:2px}.stat span{font-size:14px;color:var(--mut)}.stat b{font-size:30px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}.stat small{font-size:13px;color:var(--mut)}
+.kg{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi{display:flex;flex-direction:column;gap:14px;align-items:flex-start;border:0}.kpi .ic{color:var(--mut)}.kpi:hover{background:var(--soft2)}
+@media(max-width:760px){.kg{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:18px}.kpi .stat b{font-size:26px}}
+.list{display:grid;gap:0;margin:8px 0 0}
+.item{display:flex;gap:16px;align-items:center;justify-content:space-between;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 4px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.item:hover{background:var(--soft)}
+.item .d{flex:none;width:48px;text-align:center;font-weight:700;font-size:24px;line-height:1;font-family:inherit;letter-spacing:-.03em}.item .d small{display:block;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--cor);margin-top:4px;letter-spacing:.02em}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.card .chip,.card .btn.ghost{background:var(--bg)}
+.chip.w{color:var(--cor)}.chip.k{color:var(--ok)}.chip.b{color:var(--acc)}
+.empty{background:var(--soft);border-radius:20px;padding:40px 24px;text-align:center}
+table{width:100%;border-collapse:collapse}th,td{padding:12px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{font-size:13px;color:var(--mut);font-weight:500}
+.card td,.card th{border-color:var(--soft2)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<style>
+.ticket{display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,48px);align-items:center;background:var(--soft);color:var(--ink);border-radius:24px;cursor:pointer;border:0;width:100%;text-align:left;font:inherit;padding:clamp(24px,4vw,40px)}
+.ticket .dt{display:flex;flex-direction:column;align-items:flex-start;padding-right:clamp(20px,4vw,48px);border-right:1px solid var(--soft2)}
+.ticket .dt b{font-size:clamp(72px,12vw,120px);font-weight:800;line-height:.9;letter-spacing:-.05em}.ticket .dt span{font-size:15px;font-weight:600;text-transform:capitalize;color:var(--mut)}.ticket .dt span:first-child{color:var(--cor)}
+.ticket .cd{font-size:14px;font-weight:600;color:var(--acc)}
+.ticket h3{font-size:clamp(26px,4vw,38px);font-weight:800;margin:6px 0 6px;letter-spacing:-.03em}
+.bar,.cbar{height:6px;border-radius:6px;background:var(--soft2);overflow:hidden;margin:8px 0}.bar i,.cbar i{display:block;height:100%;background:var(--ink);border-radius:6px}
+@media(max-width:600px){.ticket{grid-template-columns:1fr;gap:16px}.ticket .dt{border-right:0;padding-right:0;border-bottom:1px solid var(--soft2);padding-bottom:16px;flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap}.ticket .dt b{font-size:64px}}
+</style>
+<style>
+.fld{display:grid;gap:6px;font-size:13.5px;font-weight:500}.fld span{color:var(--mut)}
+input,select,textarea{font-size:16px;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft2);border-radius:12px;padding:11px 14px;min-height:46px;width:100%;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input,.tick{width:22px;height:22px;min-height:0;padding:0;border-radius:7px;appearance:auto;-webkit-appearance:auto;accent-color:var(--ink)}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.it input{min-height:40px;padding:7px 10px;max-width:160px}.it input[data-k=precio]{min-width:130px}.it input[data-k=cant]{min-width:64px}
+.warn{color:var(--cor);font-weight:600;font-size:14.5px}.card.warn{background:color-mix(in srgb,var(--cor) 8%,var(--bg))}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:16px 0 0}
+.cal b{font-size:12px;color:var(--mut);text-align:center;font-weight:500;padding-bottom:6px}
+.cal button{aspect-ratio:1;min-height:40px;border:0;background:none;border-radius:50%;font-weight:500;font-size:16px;font-family:inherit;color:var(--ink);cursor:pointer;position:relative;padding:0;max-width:56px;justify-self:center;width:100%}
+.cal button:hover{background:var(--soft2)}.cal button.t{color:var(--cor);font-weight:700}.cal button.s{background:var(--ink);color:var(--bg);font-weight:700}
+.cal button i{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--cor)}
+.modal{position:fixed;inset:0;background:#0006;backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:10px}.modal[hidden]{display:none}
+.sheet{background:var(--bg);border-radius:24px;padding:26px;width:min(560px,100%);max-height:92vh;overflow:auto;display:grid;gap:16px;animation:up .22s ease-out;box-shadow:0 30px 60px #0003}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+@media(min-width:700px){.modal{align-items:center}}
+.more{display:grid;gap:4px}.more .nv{font-size:17px;padding:14px 16px;background:var(--soft);border-radius:14px;color:var(--ink);min-height:52px}.more .nv svg.i{display:block}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--pri);color:var(--onpri);padding:12px 20px;border-radius:999px;font-weight:600;font-size:14.5px;z-index:10;max-width:90vw;box-shadow:0 10px 30px #0003}#toast[hidden]{display:none}
+@media(min-width:1024px){#toast{bottom:28px}}
+</style>
+<main><div class="wrap" id="view"><p class="mut">Cargando tus datos…</p></div></main>
+<nav class="bnav" id="bnav"></nav><button class="fab" id="fab" data-act="newPresup" aria-label="Nuevo presupuesto"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="modal" id="modal" hidden></div><div id="toast" hidden></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>document.write(window.chrome&&window.chrome.webview?'<script src="lib/jspdf.umd.min.js"><\/script>':'<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>')</script>
+<script>if(!window.jspdf)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>')</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gs=n=>'Gs. '+Math.round(+n||0).toLocaleString('es-PY');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{const [y,m,d]=(s||hoy()).split('-').map(Number);return new Date(y,m-1,d)};
+const fdate=s=>s?s.split('-').reverse().join('/'):'Sin fecha';
+const dias=s=>Math.round((pd(s)-pd(hoy()))/864e5);
+const cuando=s=>{const n=dias(s);return n===0?'Hoy':n===1?'Mañana':n<0?'Hace '+(-n)+' días':'En '+n+' días'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const KEYS=['cfg','equipos','combos','contactos','presup','eventos','gastos'];
+const DEFCFG={negocio:'',firma:'',tel:'',ciudad:'',ruc:'',email:'',nota:'Los equipos se entregan probados y funcionando, con operador técnico incluido. El cliente es responsable por daños causados por terceros durante el evento. Forma de pago: 50% de seña para reservar la fecha y el saldo el día del evento.',validez:15};
+const S={cfg:{...DEFCFG},equipos:[],combos:[],contactos:[],presup:[],eventos:[],gastos:[]};
+const CATS=['Sonido','Iluminación','Efectos','Pantallas y video','Pistas','Estructura','Cables y accesorios','Otros'];
+const GCATS=['Transporte','Combustible','Personal','Mantenimiento','Compra de equipo','Otros'];
+const TABS=[['inicio','Inicio'],['eventos','Calendario'],['presup','Presupuestos'],['combos','Combos'],['equipos','Equipos'],['contactos','Contactos'],['ajustes','Ajustes']];
+let tab='inicio',ready=false,mode='',db=null,U=null,DL=null,E=null,CE=null,evId=null,q='',cal=hoy().slice(0,7),sel=hoy(),mes=hoy().slice(0,7);
+const IC={inicio:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',eventos:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',presup:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',combos:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',equipos:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14" r="3.5"/><circle cx="12" cy="7.2" r="1.2"/>',contactos:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||''}</svg>`;
+const LS='sonorenta:';
+
+/* ---------- guardado ---------- */
+function loadLocal(){mode='local';KEYS.forEach(k=>{try{const v=localStorage.getItem(LS+k);if(v)S[k]=JSON.parse(v)}catch(e){}})}
+const pend={},busy={},tmr={};
+function save(k){try{localStorage.setItem(LS+k,JSON.stringify(S[k]))}catch(e){}
+  if(mode!=='nube')return;pend[k]=true;clearTimeout(tmr[k]);tmr[k]=setTimeout(()=>flush(k),500)}
+async function flush(k){if(busy[k]){tmr[k]=setTimeout(()=>flush(k),300);return}if(!pend[k])return;pend[k]=false;busy[k]=true;
+  try{await db.collection('data/users/'+U).doc(k).set({v:S[k]})}catch(e){toast(e&&e.code==='quota_exceeded'?'Se llenó el espacio de guardado':'No se pudo guardar, revisá tu conexión')}
+  busy[k]=false;if(pend[k])flush(k)}
+async function boot(){
+  let done=false;const t=setTimeout(()=>{if(!done){done=true;loadLocal();fin()}},10000);
+  try{
+    if(!(window.claude&&claude.use))throw 0;
+    claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+    db=await claude.use('db');const us=await claude.use('user');U=us?await us.id():null;
+    if(!db||!U)throw 0;
+    const sn=await Promise.all(KEYS.map(k=>db.collection('data/users/'+U).doc(k).get()));
+    if(done)return;done=true;clearTimeout(t);mode='nube';
+    sn.forEach((s,i)=>{if(s.exists){const v=s.data().v;if(v!=null)S[KEYS[i]]=clone(v)}});
+  }catch(e){if(done)return;done=true;clearTimeout(t);loadLocal()}
+  fin()}
+function fin(){S.cfg={...DEFCFG,...S.cfg};KEYS.slice(1).forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});ready=true;if(HOST){licEval().then(()=>{renderLic();render()});setInterval(()=>licEval().then(renderLic),60000);if(lg('miretal_lastbk')!==hoy()&&S.equipos.length)setTimeout(()=>backupNow(true),4000)}render()}
+
+/* ---------- utilidades ---------- */
+const byF=(a,b)=>((a.fecha||'')+(a.hora||'')).localeCompare((b.fecha||'')+(b.hora||''));
+const cli=id=>S.contactos.find(c=>c.id===id);
+const cName=id=>cli(id)?.nombre||'Sin cliente';
+const eq=id=>S.equipos.find(e=>e.id===id);
+const combo=id=>S.combos.find(c=>c.id===id);
+const tot=o=>{const sub=(o.items||[]).reduce((s,i)=>s+(+i.cant||0)*(+i.precio||0),0);return{sub,total:sub+(+o.transporte||0)-(+o.descuento||0)}};
+const compTxt=l=>[...(l.comp||[]).map(c=>(+c.cant||0)*(+l.cant||1)+' '+(eq(c.eqId)?.nombre||c.nombre)),...(l.serv?[l.serv]:[])].join(', ');
+const demanda=o=>{const m={};(o.items||[]).forEach(l=>{const n=+l.cant||0;if(l.tipo==='combo')(l.comp||[]).forEach(c=>{m[c.eqId]=(m[c.eqId]||0)+n*(+c.cant||0)});else if(l.eqId)m[l.eqId]=(m[l.eqId]||0)+n});return m};
+const reserv=(id,f,ex)=>S.eventos.filter(e=>e.fecha===f&&e.id!==ex).reduce((s,e)=>s+(demanda(e)[id]||0),0);
+const libre=(id,f,ex)=>{const e=eq(id);return e?(+e.cant||0)-reserv(id,f,ex):0};
+const faltan=o=>{if(!o.fecha)return[];const d=demanda(o);return Object.keys(d).filter(id=>eq(id)&&d[id]>libre(id,o.fecha,o.id)).map(id=>({nombre:eq(id).nombre,pide:d[id],lib:libre(id,o.fecha,o.id)}))};
+const carga=o=>{const d=demanda(o),r=Object.keys(d).map(id=>({k:id,nombre:eq(id)?.nombre||'Equipo borrado',cant:d[id]}));(o.items||[]).forEach((l,i)=>{if(l.tipo==='libre')r.push({k:'L'+i,nombre:l.nombre,cant:+l.cant||1});if(l.tipo==='combo'&&l.serv)r.push({k:'S'+i,nombre:l.serv,cant:1})});return r};
+const chk=(o,k)=>(o.chk&&o.chk[k])||{};
+const waLink=(tel,txt)=>{let d=String(tel||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='595'+d.slice(1);else if(d.length<=9)d='595'+d;return'https://wa.me/'+d+'?text='+encodeURIComponent(txt)};
+const mesTxt=s=>pd(s+'-01').toLocaleDateString('es-PY',{month:'long',year:'numeric'});
+const dayBox=f=>{const d=pd(f);return`<span class="d">${d.getDate()}<small>${d.toLocaleDateString('es-PY',{month:'short'})}</small></span>`};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+function go(t){tab=t;render();scrollTo(0,0)}
+const HOST=!!(window.chrome&&window.chrome.webview),VER=(document.querySelector('meta[name="miretal-version"]')||{}).content||'1.0.0';
+const hostSend=o=>{if(HOST)try{window.chrome.webview.postMessage(JSON.stringify(o))}catch(e){}};
+let identRes=null,saveMsg='';
+if(HOST)window.chrome.webview.addEventListener('message',e=>{const d=String(e.data||'');
+  if(d.startsWith('ident:')){try{identRes&&identRes(JSON.parse(d.slice(6)))}catch(x){}}
+  else if(d.startsWith('saved:')){toast(saveMsg||'Guardado en '+d.slice(6));saveMsg=''}
+  else if(d.startsWith('backup-ok:'))toast('Copia guardada en Documentos\\MiRetal\\Respaldos');
+  else if(d.startsWith('backup-silent:')){}
+  else if(d.startsWith('update-none:'))toast('Ya tenés la última versión ('+d.slice(12)+')');
+  else if(d.startsWith('update-error:'))toast('No se pudo actualizar: '+d.slice(13));
+  else if(d.startsWith('save-error:'))toast('No se pudo guardar: '+d.slice(11))});
+const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('miretal',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(m,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('f',m),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+const toB64=async data=>{const bl=data instanceof Blob?data:new Blob([data]),u=new Uint8Array(await bl.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+async function hostSave(name,data,sub,opt){hostSend({type:'miretal-save',name,sub,b64:await toB64(data),...(opt||{})})}
+
+/* ---------- licencia (solo en el programa de escritorio) ---------- */
+const PUB={"kty": "EC", "crv": "P-256", "x": "4Xi-HpNRnHIqQQxmNz0ZWNQ_RDRC69QBzVVQ3Tw-7jo", "y": "JUy80zLcxpGwBjeumiQXNm5zVZqrGKH48vWKPz5ElEo"},TRIAL=7,VEND='595991551547';
+const LIC={status:'off',days:0,client:'',exp:'',reason:''};
+const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let MID='',T0=0;
+async function ident(){if(MID)return;const r=await new Promise(res=>{identRes=res;hostSend({type:'miretal-ident'});setTimeout(()=>res(null),3000)});
+  if(r&&/^MRT-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(r.id)){MID=r.id;T0=+r.t0||0}
+  if(!MID){MID=lg('miretal_mid')||'';if(!/^MRT-/.test(MID)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',x=[...crypto.getRandomValues(new Uint8Array(12))].map(v=>A[v%A.length]).join('');MID='MRT-'+x.slice(0,4)+'-'+x.slice(4,8)+'-'+x.slice(8)}lset('miretal_mid',MID)}
+  const l0=+lg('miretal_t0')||0;T0=Math.min(...[T0,l0].filter(Boolean))||Date.now();lset('miretal_t0',String(T0))}
+const b64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function verifyKey(key){try{const [pl,sg]=String(key).trim().replace(/\s+/g,'').split('.');if(!pl||!sg)return null;
+  const pk=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pk,b64u(sg),b64u(pl)))return null;
+  const [m,t,e,c]=new TextDecoder().decode(b64u(pl)).split('|');return{m,t,e,c}}catch(e){return null}}
+const ymd=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+async function licEval(){if(!HOST){LIC.status='off';return}await ident();const now=Date.now(),seen=+lg('miretal_seen')||0,rolled=seen&&now<seen-864e5;if(!rolled)lset('miretal_seen',String(Math.max(seen,now)));
+  const k=lg('miretal_license');if(k){const v=await verifyKey(k);if(v&&v.m===MID){const ex=v.e?+v.e.replace(/-/g,''):0;
+    if(!ex||ex>=ymd()&&!rolled){Object.assign(LIC,{status:'licensed',client:v.c||'',exp:v.e||'',days:0});return}
+    Object.assign(LIC,{status:'expired',reason:'Tu suscripción venció el '+fdate(v.e)+'.'});return}}
+  const left=TRIAL-Math.floor((now-T0)/864e5);
+  if(rolled||left<=0)Object.assign(LIC,{status:'expired',days:0,reason:rolled?'Se detectó un cambio de fecha en la computadora.':'Terminó tu prueba gratis de '+TRIAL+' días.'});
+  else Object.assign(LIC,{status:'trial',days:left})}
+async function licActivate(key){const v=await verifyKey(key);
+  if(!v)return{ok:false,msg:'La clave no es válida. Revisá que esté completa.'};
+  if(v.m!==MID)return{ok:false,msg:'Esa clave es para otra computadora (código '+v.m+').'};
+  if(v.e&&+v.e.replace(/-/g,'')<ymd())return{ok:false,msg:'Esa clave ya venció.'};
+  lset('miretal_license',String(key).trim().replace(/\s+/g,''));await licEval();renderLic();return{ok:true,msg:'¡Licencia activada! Gracias por usar MiRetal.'}}
+const licWa=()=>'https://wa.me/'+VEND+'?text='+encodeURIComponent('Hola, quiero '+(LIC.status==='licensed'?'renovar':'activar')+' mi suscripción de MiRetal. Código de mi PC: '+MID+(S.cfg.negocio?' · Empresa: '+S.cfg.negocio:''));
+const daysTo=s=>s?Math.round((pd(s)-pd(hoy()))/864e5):999;
+const PLANES=[['Mensual','se renueva cada mes'],['Trimestral','3 meses'],['Anual','12 meses, el más conveniente'],['Permanente','pago único, sin vencimiento']];
+const buyWa=pl=>'https://wa.me/'+VEND+'?text='+encodeURIComponent('Hola, quiero comprar MiRetal, plan '+pl+'. Código de mi PC: '+MID+(S.cfg.negocio?' · Empresa: '+S.cfg.negocio:'')+'. ¿Cómo hago el pago?');
+function buyBox(){return`<div style="display:grid;gap:10px"><h3>Comprar MiRetal</h3><p class="mut" style="margin:0">Elegí tu plan. Coordinás el pago por WhatsApp con Electrónica Barrios y te enviamos la clave de activación al instante.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px">${PLANES.map(([n,d])=>`<a class="card" href="${buyWa(n)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:grid;gap:4px;background:var(--bg);border:1px solid var(--soft2)"><b style="font-size:18px">${n}</b><span class="mut" style="font-size:14px">${d}</span><span style="color:var(--acc);font-weight:600;font-size:14px;margin-top:6px">Comprar por WhatsApp →</span></a>`).join('')}</div></div>`}
+function licBox(){return`<p class="mut" style="margin:0">Código de esta computadora. Envialo para recibir tu clave:</p><div class="code">${esc(MID)}</div>
+  <label class="fld"><span>Pegá acá tu clave de licencia</span><textarea id="licKey" spellcheck="false" style="font:12px ui-monospace,Consolas,monospace;min-height:80px"></textarea></label><div id="licMsg" class="warn" style="min-height:20px"></div>
+  <div class="row"><button class="btn" data-act="licAct">Activar</button><button class="btn ghost" data-act="licCopy">Copiar código</button><a class="btn wa" href="${licWa()}" target="_blank" rel="noopener">Pedir clave por WhatsApp</a></div>`}
+function renderLic(){const ub=$('#updBtn');if(ub)ub.hidden=!HOST;const b=$('#lic');if(b){b.hidden=!HOST||LIC.status==='off';b.className='lic'+(LIC.status!=='licensed'||daysTo(LIC.exp)<=5?' w':'');
+    b.textContent=LIC.status==='licensed'?(LIC.exp?'Suscripción activa':'Licencia activa'):LIC.status==='trial'?'Prueba · '+LIC.days+(LIC.days===1?' día':' días'):'Activar MiRetal'}
+  let w=$('#licWall');if(HOST&&LIC.status==='expired'){if(!w){w=document.createElement('div');w.id='licWall';document.body.appendChild(w)}
+    w.innerHTML=`<div class="box"><span class="brand">MiRetal</span><h2>Activá tu suscripción</h2><p class="warn" style="margin:0">${esc(LIC.reason)}</p><p class="mut" style="margin:0">Tus datos están guardados y a salvo. Comprá tu plan para seguir usando MiRetal.</p>${buyBox()}<h3 style="margin-top:8px">¿Ya tenés tu clave?</h3>${licBox()}</div>`}
+  else if(w)w.remove()}
+async function backupNow(silent){const ids=[...new Set([...S.combos.flatMap(c=>(c.fotos||[]).map(f=>f.id)),...S.presup.flatMap(fotosPresup).map(f=>f.id)])],fotos={};
+  await Promise.all(ids.map(async id=>{const u=await getFoto(id);if(okImg(u))fotos[id]=u}));const json=JSON.stringify({...S,fotos},null,1);
+  if(HOST){hostSend({type:'miretal-backup',json,silent:!!silent});lset('miretal_lastbk',hoy())}else bajar('Respaldo MiRetal '+hoy()+'.json',json)}
+const FOT={};const okImg=u=>typeof u==='string'&&/^data:image\/jpeg;base64,/.test(u);
+async function getFoto(id){if(FOT[id])return FOT[id];try{if(mode==='nube'){const s=await db.collection('data/users/'+U).doc('f_'+id).get();if(s.exists)FOT[id]=s.data().v}else{let v=null;try{v=localStorage.getItem(LS+'f_'+id)}catch(x){}if(!v)v=await IDB.get('f_'+id);if(v)FOT[id]=v}}catch(e){}return FOT[id]}
+async function putFoto(id,u){FOT[id]=u;try{if(mode==='nube')await db.collection('data/users/'+U).doc('f_'+id).set({v:u});else await IDB.set('f_'+id,u);return true}catch(e){delete FOT[id];toast(e&&e.code==='quota_exceeded'||e&&e.name==='QuotaExceededError'?'No hay más espacio para fotos':'No se pudo guardar la foto');return false}}
+async function delFoto(id){delete FOT[id];try{if(mode==='nube')await db.collection('data/users/'+U).doc('f_'+id).delete();else{try{localStorage.removeItem(LS+'f_'+id)}catch(x){}await IDB.del('f_'+id)}}catch(e){}}
+function comprimir(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width||1,im.height||1)),w=Math.max(1,Math.round(im.width*k)),hh=Math.max(1,Math.round(im.height*k)),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(im,0,0,w,hh);let q=.78,u=cv.toDataURL('image/jpeg',q);while(u.length>190000&&q>.35){q-=.1;u=cv.toDataURL('image/jpeg',q)}res({u,w,h:hh})};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+const fotosDe=l=>(l.fotos&&l.fotos.length?l.fotos:combo(l.comboId)?.fotos)||[];
+const fotosPresup=o=>(o.items||[]).filter(l=>l.tipo==='combo').flatMap(fotosDe);
+const preFotos=o=>Promise.all(fotosPresup(o).map(f=>getFoto(f.id)));
+const d2b=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
+function thumbs(){document.querySelectorAll('img[data-fid]:not([src])').forEach(async im=>{const u=await getFoto(im.dataset.fid);if(okImg(u))im.src=u})}
+const lineFromCombo=c=>({tipo:'combo',comboId:c.id,fotos:(c.fotos||[]).map(f=>({...f})),nombre:c.nombre,cant:1,precio:+c.precio||0,serv:c.serv||'',comp:(c.comp||[]).map(x=>({eqId:x.eqId,nombre:eq(x.eqId)?.nombre||'',cant:+x.cant||0}))});
+
+/* ---------- vistas ---------- */
+function render(){
+  const act={edit:E?.kind==='presup'?'presup':'eventos',ev:'eventos',cedit:'combos'}[tab]||tab;
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="nv${act===k?' on':''}" data-tab="${k}">${ic(k)}${l}</button>`).join('');
+  const inMore=['equipos','contactos','ajustes'].includes(act);
+  $('#bnav').innerHTML=[['inicio','Inicio'],['eventos','Agenda'],['presup','Presupuestos'],['combos','Combos']].map(([k,l])=>`<button class="${act===k?'on':''}" data-tab="${k}">${ic(k)}${l}</button>`).join('')+`<button class="${inMore?'on':''}" data-act="more">${ic('more')}Más</button>`;
+  $('#fab').classList.toggle('show',ready&&(tab==='inicio'||tab==='presup'));
+  $('#bizS').textContent=S.cfg.negocio||'Tu empresa';
+  $('#av').innerHTML=okLogo(S.cfg.logo)?`<img src="${esc(S.cfg.logo)}" alt="">`:esc(((S.cfg.negocio||'M').trim()[0]||'M').toUpperCase());
+  $('#biz').textContent=S.cfg.negocio||'Alquiler de sonido e iluminación';
+  $('#mode').textContent=!ready?'Cargando…':HOST?'Guardado en esta PC':mode==='nube'?'Guardado en tu cuenta':'Guardado en este dispositivo';renderLic();
+  if(!ready)return;
+  const V={inicio:vInicio,equipos:vEquipos,combos:vCombos,cedit:vCEdit,contactos:vContactos,presup:vPresup,eventos:vEventos,cuentas:vCuentas,ajustes:vAjustes,edit:vEdit,ev:vEv};
+  $('#view').innerHTML=(V[tab]||vInicio)();thumbs();
+}
+function evItem(e){const f=faltan(e),c=carga(e),ok=c.filter(r=>chk(e,r.k).cargado).length;
+  return`<button class="item" data-act="openEv" data-id="${e.id}">${dayBox(e.fecha)}<span style="flex:1"><b>${esc(e.titulo||'Evento')}</b><br><span class="mut">${esc(cName(e.clienteId))}${e.lugar?' · '+esc(e.lugar):''}${e.hora?' · '+esc(e.hora):''}</span></span>${f.length?'<span class="chip w">Faltan equipos</span>':`<span class="chip">${ok}/${c.length} cargado</span>`}</button>`}
+function vInicio(){
+  const t=hoy(),prox=S.eventos.filter(e=>e.fecha>=t).sort(byF),n=prox[0],m=t.slice(0,7);
+  const evm=S.eventos.filter(e=>(e.fecha||'').startsWith(m)),ing=evm.reduce((s,e)=>s+(+e.pagado||0),0),gm=S.gastos.filter(g=>(g.fecha||'').startsWith(m)).reduce((s,g)=>s+(+g.monto||0),0);
+  const porCobrar=S.eventos.reduce((s,e)=>s+Math.max(0,(+e.monto||0)-(+e.pagado||0)),0);
+  const hr=new Date().getHours(),sal=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
+  let h=`<div class="hd"><div><span class="mut" style="text-transform:capitalize;font-weight:500">${new Date().toLocaleDateString('es-PY',{weekday:'long',day:'numeric',month:'long'})}</span><h2>${sal}</h2></div></div>`;
+  if(n){const d=pd(n.fecha),c=carga(n),ok=c.filter(r=>chk(n,r.k).cargado).length,f=faltan(n);
+    h+=`<button class="ticket" data-act="openEv" data-id="${n.id}"><div class="dt"><span>${d.toLocaleDateString('es-PY',{weekday:'long'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString('es-PY',{month:'long'})}${n.hora?' · '+esc(n.hora):''}</span></div><div class="bd"><span class="cd">Próximo evento · ${cuando(n.fecha)}</span><h3>${esc(n.titulo||'Evento')}</h3><div>${esc(cName(n.clienteId))}${n.lugar?' · '+esc(n.lugar):''}</div><div style="margin-top:12px;font-weight:600">Carga: ${ok} de ${c.length} ítems listos</div><div class="bar"><i style="width:${c.length?ok/c.length*100:0}%"></i></div>${f.length?`<div style="color:#b3261e;font-weight:700">⚠ Faltan equipos: ${f.map(i=>esc(i.nombre)).join(', ')}</div>`:''}</div></button>`}
+  else h+=`<div class="empty"><h3>No tenés eventos próximos</h3><p class="mut">Creá un presupuesto o cargá un evento directo en el calendario.</p><div class="row" style="justify-content:center"><button class="btn" data-act="newPresup">Nuevo presupuesto</button><button class="btn ghost" data-act="newEv">Nuevo evento</button></div></div>`;
+  if(!S.equipos.length)h+=`<div class="card" style="margin-top:16px"><h3>Empezá cargando tus equipos y combos</h3><p class="mut">Primero cargá tus equipos (medios, graves, beams, strobos, pantallas, pistas…). Después armá tus combos, como el de 15 años o el de casamiento, con su precio. También podés cargar datos de ejemplo para probar y borrarlos después.</p><div class="row"><button class="btn" data-act="newEq">Agregar equipo</button><button class="btn ghost" data-act="demo">Cargar datos de ejemplo</button></div></div>`;
+
+  const nEv=S.eventos.filter(e=>(e.fecha||'').startsWith(m)).length,nPend=S.presup.filter(p=>p.estado==='Borrador'||p.estado==='Enviado').length,nUn=S.equipos.reduce((s,e)=>s+(+e.cant||0),0);
+  h+=`<div class="grid kg" style="margin:18px 0">${[['eventos','Eventos este mes',nEv,'en el calendario'],['presup','Presupuestos abiertos',nPend,'borrador o enviado'],['equipos','Equipos',nUn,'unidades en inventario'],['combos','Combos',S.combos.length,'paquetes armados']].map(([k,l,v,s])=>`<button class="card kpi" data-tab="${k}" style="cursor:pointer;text-align:left;font:inherit;color:inherit"><span class="ic">${ic(k)}</span><span class="stat"><span>${l}</span><b>${v}</b><small>${s}</small></span></button>`).join('')}</div>`;
+  if(HOST&&LIC.status==='trial')h+=`<div class="card" style="margin-top:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b>Prueba gratis:</b> te quedan ${LIC.days} ${LIC.days===1?'día':'días'} con todas las funciones.</span><button class="btn" data-tab="ajustes">Comprar MiRetal</button></div>`;
+  if(HOST&&LIC.status==='licensed'&&LIC.exp&&daysTo(LIC.exp)<=5)h+=`<div class="card warn" style="margin-top:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>Tu suscripción vence ${daysTo(LIC.exp)<=0?'hoy':'el '+fdate(LIC.exp)}. Renovala para no perder el acceso.</span><a class="btn" href="${licWa()}" target="_blank" rel="noopener">Renovar por WhatsApp</a></div>`;
+  if(prox.length>1)h+=`<h2 style="font-size:24px;font-weight:800;margin-top:36px">Lo que viene</h2><div class="list">${prox.slice(1,7).map(evItem).join('')}</div>`;
+  return h}
+function eqRows(){const L=S.equipos.filter(e=>!q||(e.nombre+' '+e.cat).toLowerCase().includes(q.toLowerCase()));
+  if(!L.length)return`<p class="mut">${S.equipos.length?'Nada coincide con la búsqueda.':'Todavía no cargaste equipos.'}</p>`;
+  return`<table class="stack"><thead><tr><th>Equipo</th><th>Categoría</th><th class="num">Cant.</th><th class="num">Costo c/u</th><th class="num">Precio suelto</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td><b>${esc(e.nombre)}</b>${e.obs?`<br><span class="mut">${esc(e.obs)}</span>`:''}</td><td>${esc(e.cat)}</td><td class="num">${+e.cant||0}</td><td class="num">${gs(e.costo)}</td><td class="num">${gs(e.precio)}</td><td><span class="chip${e.estado!=='Bueno'?' w':''}">${esc(e.estado)}</span></td><td><button class="btn ghost sm" data-act="editEq" data-id="${e.id}">Editar</button></td></tr>`).join('')}</tbody></table>`}
+function vEquipos(){const val=S.equipos.reduce((s,e)=>s+(+e.costo||0)*(+e.cant||0),0),u=S.equipos.reduce((s,e)=>s+(+e.cant||0),0);
+  return`<div class="hd"><h2>Equipos</h2><button class="btn" data-act="newEq">+ Agregar equipo</button></div><div class="grid" style="margin-bottom:14px"><div class="card stat"><span>Unidades en inventario</span><b>${u}</b></div><div class="card stat"><span>Valor invertido</span><b>${gs(val)}</b></div></div><input id="q" type="search" placeholder="Buscar equipo…" value="${esc(q)}" style="margin-bottom:10px"><div id="eqlist">${eqRows()}</div>`}
+function vCombos(){return`<div class="hd"><h2>Combos</h2><button class="btn" data-act="newCombo">+ Nuevo combo</button></div>
+  <p class="mut" style="margin-top:-6px">Armá tus paquetes con su precio cerrado: 15 años, casamiento, cumpleaños, boliche… Al usarlos en un presupuesto se descuentan del inventario solos.</p>
+  ${S.combos.length?`<div class="list">${S.combos.map(c=>{const l=lineFromCombo(c);return`<button class="item" data-act="editCombo" data-id="${c.id}">${(c.fotos||[]).length?`<img data-fid="${esc(c.fotos[0].id)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;background:var(--soft);flex:none">`:''}<span style="flex:1"><b>${esc(c.nombre)}</b><br><span class="mut" style="font-size:14px">${esc(compTxt(l))||'Sin equipos todavía'}</span></span><b class="num">${gs(c.precio)}</b></button>`}).join('')}</div>`:'<div class="empty"><p class="mut">Todavía no tenés combos. Ejemplo: Combo 15 años = 2 medios, 2 graves, 6 beam, 6 strobos, máquina de humo, pantalla LED 3x2, pista París, máquina de chispas y DJ.</p></div>'}`}
+function vCEdit(){const c=CE,suelto=(c.comp||[]).reduce((s,x)=>s+(+x.cant||0)*(+(eq(x.eqId)?.precio)||0),0),costo=(c.comp||[]).reduce((s,x)=>s+(+x.cant||0)*(+(eq(x.eqId)?.costo)||0),0),ex=S.combos.some(x=>x.id===c.id);
+  return`<div class="hd"><h2>${ex?'Editar combo':'Nuevo combo'}</h2><button class="btn ghost" data-act="go" data-t="combos">Volver</button></div>
+  <div class="card fg"><label class="fld"><span>Nombre del combo *</span><input data-cf="nombre" value="${esc(c.nombre)}" placeholder="Combo 15 años"></label><label class="fld"><span>Precio del combo</span><input type="number" min="0" inputmode="numeric" data-cf="precio" value="${+c.precio||0}"></label>
+  <label class="fld" style="grid-column:1/-1"><span>Servicios incluidos (no son equipos)</span><input data-cf="serv" value="${esc(c.serv)}" placeholder="DJ, operador técnico, montaje"></label></div>
+  <h3 style="margin:18px 0 8px">Equipos del combo</h3><div class="card">${(c.comp||[]).length?`<table><thead><tr><th>Equipo</th><th>Cant.</th><th></th></tr></thead><tbody>${c.comp.map((x,i)=>`<tr class="it"><td><b>${esc(eq(x.eqId)?.nombre||'Equipo borrado')}</b><br><span class="mut" style="font-size:13px">Tenés ${+(eq(x.eqId)?.cant)||0}</span></td><td><input type="number" min="0" inputmode="numeric" data-ci="${i}" value="${+x.cant||0}" aria-label="Cantidad"></td><td><button class="btn ghost sm" data-act="rmComp" data-i="${i}" aria-label="Quitar">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Agregá los equipos que lleva este combo.</p>'}
+  <select id="addComp" style="margin-top:10px"><option value="">+ Agregar equipo…</option>${S.equipos.map(e=>`<option value="${e.id}">${esc(e.nombre)} (${esc(e.cat)})</option>`).join('')}</select>${S.equipos.length?'':'<p class="mut">Primero cargá equipos en la pestaña Equipos.</p>'}</div>
+  <h3 style="margin:24px 0 8px">Fotos del combo</h3><div class="card"><p class="mut" style="margin:0 0 12px">Subí fotos de un evento que hiciste con este combo y de los equipos que se llevan. Van dentro del PDF del presupuesto y se envían junto con él. Hasta 6 fotos.</p>
+  ${(c.fotos||[]).length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:12px">${c.fotos.map((f,i)=>`<div style="position:relative"><img data-fid="${esc(f.id)}" alt="Foto ${i+1} del combo" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--bg);display:block"><button class="btn sm" data-act="rmFoto" data-i="${i}" aria-label="Quitar foto" style="position:absolute;top:6px;right:6px;min-height:30px;padding:4px 10px">✕</button></div>`).join('')}</div>`:''}
+  ${(c.fotos||[]).length<6?`<label class="btn ghost">+ Agregar fotos<input id="fotos" type="file" accept="image/*" multiple hidden></label>`:''}<span id="fprog" class="mut" style="margin-left:10px"></span></div>
+  <div class="grid" style="margin-top:12px"><div class="card stat"><span>Si lo alquilaras suelto</span><b>${gs(suelto)}</b></div><div class="card stat"><span>Valor de los equipos que salen</span><b>${gs(costo)}</b></div></div>
+  <div class="row" style="margin-top:16px"><button class="btn" data-act="saveCombo">Guardar combo</button>${ex?'<button class="btn red" data-act="delCombo">Eliminar</button>':''}</div>`}
+function vContactos(){const L=[...S.contactos].sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  return`<div class="hd"><h2>Contactos</h2><button class="btn" data-act="newCt">+ Agregar contacto</button></div>${L.length?`<div class="list">${L.map(c=>{const w=waLink(c.tel,'Hola '+c.nombre+', ');return`<div class="item" style="cursor:default"><span style="flex:1"><b>${esc(c.nombre)}</b> <span class="chip">${esc(c.tipo)}</span><br><span class="mut">${esc(c.tel)}${c.email?' · '+esc(c.email):''}</span>${c.obs?`<br><span class="mut">${esc(c.obs)}</span>`:''}</span><span class="row">${w?`<a class="btn wa sm" href="${w}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn ghost sm" data-act="editCt" data-id="${c.id}">Editar</button></span></div>`}).join('')}</div>`:'<div class="empty"><p class="mut">Guardá acá a tus clientes, proveedores y técnicos.</p></div>'}`}
+function vPresup(){const L=[...S.presup].sort((a,b)=>b.num-a.num);
+  return`<div class="hd"><h2>Presupuestos</h2><button class="btn" data-act="newPresup">+ Nuevo presupuesto</button></div>${L.length?`<div class="list">${L.map(p=>`<button class="item" data-act="openP" data-id="${p.id}"><span style="flex:1"><b>N° ${nro(p.num)} · ${esc(cName(p.clienteId))}</b><br><span class="mut">Evento: ${fdate(p.fecha)}${p.lugar?' · '+esc(p.lugar):''}</span></span><span style="text-align:right"><b class="num">${gs(tot(p).total)}</b><br><span class="chip${p.estado==='Aceptado'?' k':p.estado==='Rechazado'?' w':p.estado==='Enviado'?' b':''}">${esc(p.estado)}</span></span></button>`).join('')}</div>`:'<div class="empty"><p class="mut">Armá tu primer presupuesto con un combo o con equipos sueltos y mandalo en PDF.</p></div>'}`}
+function vEventos(){const [y,m]=cal.split('-').map(Number),st=(new Date(y,m-1,1).getDay()+6)%7,nd=new Date(y,m,0).getDate(),t=hoy();
+  let g=['L','M','M','J','V','S','D'].map(d=>`<b>${d}</b>`).join('')+'<span></span>'.repeat(st);
+  for(let d=1;d<=nd;d++){const f=cal+'-'+pad(d),n=S.eventos.some(e=>e.fecha===f);g+=`<button data-act="day" data-f="${f}" class="${f===t?'t ':''}${f===sel?'s':''}" aria-label="${d}${n?', con evento':''}">${d}${n?'<i></i>':''}</button>`}
+  const dl=S.eventos.filter(e=>e.fecha===sel).sort(byF),ml=S.eventos.filter(e=>(e.fecha||'').startsWith(cal)).sort(byF);
+  return`<div class="hd"><h2>Calendario</h2><button class="btn" data-act="newEv">+ Nuevo evento</button></div><div class="card"><div class="row sp"><button class="btn ghost sm" data-act="calM" data-d="-1" aria-label="Mes anterior">‹</button><h3 style="font-size:20px;text-transform:capitalize">${mesTxt(cal)}</h3><button class="btn ghost sm" data-act="calM" data-d="1" aria-label="Mes siguiente">›</button></div><div class="cal">${g}</div></div>
+  <h3 style="margin:18px 0 0">${fdate(sel)}</h3><div class="list">${dl.length?dl.map(evItem).join(''):'<p class="mut">Sin eventos este día.</p>'}</div>${ml.length?`<h3 style="margin-top:18px;text-transform:capitalize">Todo ${mesTxt(cal)}</h3><div class="list">${ml.map(evItem).join('')}</div>`:''}`}
+function vEv(){const e=S.eventos.find(x=>x.id===evId);if(!e){tab='eventos';return vEventos()}
+  const c=carga(e),ok=c.filter(r=>chk(e,r.k).cargado).length,vu=c.filter(r=>chk(e,r.k).volvio).length,f=faltan(e),gE=S.gastos.filter(g=>g.eventoId===e.id),tg=gE.reduce((s,g)=>s+(+g.monto||0),0),cl=cli(e.clienteId);
+  const w=cl?waLink(cl.tel,`Hola ${cl.nombre}, le confirmo su evento del ${fdate(e.fecha)}${e.hora?' a las '+e.hora:''}${e.lugar?' en '+e.lugar:''}. Saludos, ${S.cfg.negocio}`):'';
+  const combos=(e.items||[]).filter(l=>l.tipo==='combo');
+  return`<div class="hd"><div><span class="mut">${cuando(e.fecha)} · ${fdate(e.fecha)}${e.hora?' · '+esc(e.hora):''}</span><h2>${esc(e.titulo||'Evento')}</h2><span>${esc(cName(e.clienteId))}${e.lugar?' · '+esc(e.lugar):''}</span>${combos.length?`<div style="margin-top:6px">${combos.map(l=>`<span class="chip">${esc(l.nombre)}</span>`).join(' ')}</div>`:''}</div><button class="btn ghost" data-act="editEv" data-id="${e.id}">Editar</button></div>
+  ${f.length?`<div class="card warn" style="margin-bottom:12px">⚠ No te alcanzan equipos esa fecha: ${f.map(i=>`${esc(i.nombre)} (necesitás ${i.pide}, libres ${i.lib})`).join(', ')}</div>`:''}
+  <div class="card"><div class="row sp"><h3>Qué llevar</h3><span class="row"><button class="btn ghost sm" data-act="allChk" data-k="cargado">Todo cargado</button><button class="btn ghost sm" data-act="allChk" data-k="volvio">Todo volvió</button></span></div>
+  <div style="margin:10px 0 4px;font-size:14px">Cargado ${ok}/${c.length} · Volvió ${vu}/${c.length}</div><div class="cbar"><i style="width:${c.length?ok/c.length*100:0}%"></i></div>
+  ${c.length?`<table style="margin-top:8px"><thead><tr><th>Equipo</th><th class="num">Cant.</th><th>Cargado</th><th>Volvió</th></tr></thead><tbody>${c.map(r=>{const s=chk(e,r.k);return`<tr><td>${esc(r.nombre)}</td><td class="num">${r.cant}</td><td><input class="tick" type="checkbox" data-chk="cargado" data-k="${esc(r.k)}" aria-label="Cargado ${esc(r.nombre)}"${s.cargado?' checked':''}></td><td><input class="tick" type="checkbox" data-chk="volvio" data-k="${esc(r.k)}" aria-label="Volvió ${esc(r.nombre)}"${s.volvio?' checked':''}></td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Sin equipos. Tocá Editar para agregar un combo o equipos.</p>'}
+  ${e.notas?`<p><b>Notas:</b> ${esc(e.notas)}</p>`:''}</div>
+  ${(e.costos||[]).length?`<div class="card" style="margin-top:12px;border:1.5px dashed var(--soft2)"><div class="row sp"><h3>Costos internos</h3><span class="chip">Solo vos lo ves</span></div><div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div class="stat"><span>Total del evento</span><b style="font-size:22px">${gs(tot(e).total)}</b></div><div class="stat"><span>Costos</span><b style="font-size:22px">${gs(costT(e))}</b></div><div class="stat"><span>Ganancia</span><b style="font-size:22px;color:${tot(e).total-costT(e)<0?'var(--cor)':'var(--ok)'}">${gs(tot(e).total-costT(e))}</b></div></div></div>`:''}
+
+
+  <div class="row"><button class="btn" data-act="ics" data-id="${e.id}">Recordatorio en el celular</button>${w?`<a class="btn wa" href="${w}" target="_blank" rel="noopener">WhatsApp al cliente</a>`:''}<button class="btn red" data-act="delEv" data-id="${e.id}">Eliminar</button></div>`}
+function vEdit(){const o=E.o,P=E.kind==='presup',ex=S[E.kind].some(x=>x.id===o.id),T=tot(o),cl=cli(o.clienteId),f=faltan(o);
+  const opts=S.contactos.map(c=>`<option value="${c.id}"${c.id===o.clienteId?' selected':''}>${esc(c.nombre)}</option>`).join('');
+  const rows=(o.items||[]).map((l,x)=>{const tag=l.tipo==='combo'?'<span class="chip k">Combo</span> ':l.tipo==='libre'?'<span class="chip">Servicio</span> ':'',det=l.tipo==='combo'?`<br><span class="mut" style="font-size:13px">Incluye: ${esc(compTxt(l))}</span>`:l.eqId&&o.fecha?`<br><span class="mut" style="font-size:13px">Libres esa fecha: ${libre(l.eqId,o.fecha,o.id)}</span>`:'';
+    return`<tr class="it"><td>${tag}<b>${esc(l.nombre)}</b>${det}</td><td><input type="number" inputmode="numeric" min="0" data-i="${x}" data-k="cant" value="${+l.cant||0}" aria-label="Cantidad"></td><td><input type="number" inputmode="numeric" min="0" data-i="${x}" data-k="precio" value="${+l.precio||0}" aria-label="Precio"></td><td class="num" id="st${x}">${gs((+l.cant||0)*(+l.precio||0))}</td><td><button class="btn ghost sm" data-act="rmIt" data-i="${x}" aria-label="Quitar">✕</button></td></tr>`}).join('');
+  const w=P&&cl&&ex?waLink(cl.tel,waText(o)):'';
+  return`<div class="hd"><h2>${P?'Presupuesto N° '+nro(o.num):ex?'Editar evento':'Nuevo evento'}</h2><button class="btn ghost" data-act="cancel">Volver</button></div>
+  <div class="card fg">${P?'':`<label class="fld"><span>Nombre del evento *</span><input data-f="titulo" value="${esc(o.titulo)}" placeholder="15 años de María, casamiento…"></label>`}
+  <label class="fld"><span>Cliente</span><select data-f="clienteId"><option value="">— Elegir —</option>${opts}</select></label>
+  <label class="fld"><span>Fecha del evento</span><input type="date" data-f="fecha" value="${esc(o.fecha)}"></label>${P?'':`<label class="fld"><span>Hora</span><input type="time" data-f="hora" value="${esc(o.hora)}"></label>`}
+  <label class="fld"><span>Lugar</span><input data-f="lugar" value="${esc(o.lugar)}"></label>
+  <div class="row" style="align-self:end"><button class="btn ghost sm" data-act="newCt" data-back="1">+ Nuevo cliente</button></div></div>
+  <h3 style="margin:18px 0 8px">Combo y equipos</h3>${f.length?`<div class="card warn" style="margin-bottom:10px">⚠ Esa fecha no te alcanza: ${f.map(i=>`${esc(i.nombre)} (necesitás ${i.pide}, libres ${i.lib})`).join(', ')}</div>`:''}
+  <div class="card">${rows?`<div><table class="stack"><thead><tr><th>Detalle</th><th>Cant.</th><th>Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mut">Elegí un combo o agregá equipos sueltos.</p>'}
+  <select id="addEq" style="margin-top:10px"><option value="">+ Agregar combo o equipo…</option>${S.combos.length?`<optgroup label="Combos">${S.combos.map(c=>`<option value="c:${c.id}">${esc(c.nombre)} · ${gs(c.precio)}</option>`).join('')}</optgroup>`:''}${S.equipos.length?`<optgroup label="Equipos sueltos">${S.equipos.map(e=>`<option value="e:${e.id}">${esc(e.nombre)} · ${gs(e.precio)}</option>`).join('')}</optgroup>`:''}</select>
+  <button class="btn ghost sm" data-act="addLibre" style="margin-top:10px">+ Servicio o extra (DJ, animador, hora extra…)</button></div>
+  <div class="card fg" style="margin-top:12px"><label class="fld"><span>Transporte / flete</span><input type="number" min="0" data-f="transporte" value="${+o.transporte||0}"></label><label class="fld"><span>Descuento</span><input type="number" min="0" data-f="descuento" value="${+o.descuento||0}"></label><div class="stat" style="align-self:end"><span>Total</span><b id="tot">${gs(T.total)}</b></div></div>
+  ${costosCard(o)}
+  <div class="card fg" style="margin-top:12px">${P?`<label class="fld" style="grid-column:1/-1"><span>Nota para el cliente (va en el PDF)</span><textarea data-f="nota" placeholder="${esc(S.cfg.nota)}">${esc(o.nota)}</textarea></label><label class="fld"><span>Estado</span><select data-f="estado">${['Borrador','Enviado','Aceptado','Rechazado'].map(s=>`<option${s===o.estado?' selected':''}>${s}</option>`).join('')}</select></label>`
+  :`<label class="fld" style="grid-column:1/-1"><span>Notas / qué más llevar</span><textarea data-f="notas" placeholder="Alargues, carpa, generador, hora de armado…">${esc(o.notas)}</textarea></label>`}</div>
+  <div class="row" style="margin-top:16px"><button class="btn" data-act="saveEd">Guardar</button>${P?`<button class="btn" data-act="enviar" style="background:#1f9d55">Enviar presupuesto (PDF)</button><button class="btn ghost" data-act="pdf">Descargar PDF</button>${w?`<a class="btn ghost" href="${w}" target="_blank" rel="noopener">Abrir chat de WhatsApp</a>`:''}<button class="btn ghost" data-act="toEv">Convertir en evento</button>`:''}${ex?`<button class="btn red" data-act="delEd">Eliminar</button>`:''}</div>
+  ${P?`<p class="mut" style="font-size:14px">Tocá Enviar presupuesto: se abre el menú de compartir con el PDF ya adjunto, elegís WhatsApp y el cliente. Si tu teléfono no muestra ese menú, el PDF se guarda y lo adjuntás desde Abrir chat de WhatsApp.${cl?'':' Elegí un cliente con teléfono para activar el botón de WhatsApp.'}</p>`:''}`}
+const PERS=()=>Array.isArray(S.cfg.personal)?S.cfg.personal:(S.cfg.personal=[]);
+const COSTOS_RAP=['Mano de obra','Combustible','Viáticos y comida','Flete propio','Alquiler a terceros'];
+const costT=o=>(o.costos||[]).reduce((s,c)=>s+(+c.m||0),0);
+function costosCard(o){const T=tot(o).total,c=costT(o),g=T-c,mg=T>0?Math.round(g/T*100):0,obj=+o.margenObj||0,sug=obj>0&&obj<100?c/(1-obj/100):0;
+  return`<div class="card" style="margin-top:12px;display:grid;gap:12px;border:1.5px dashed var(--soft2)"><div class="row sp"><h3>Costos internos</h3><span class="chip">Solo vos lo ves · no sale en el PDF ni en WhatsApp</span></div>
+  <p class="mut" style="margin:0">Anotá lo que te cuesta hacer este evento: mano de obra, personal, combustible… Así sabés cuánto ganás y podés ajustar el precio antes de enviarlo.</p>
+  ${(o.costos||[]).length?`<table><thead><tr><th>Concepto</th><th>Monto</th><th></th></tr></thead><tbody>${o.costos.map((x,i)=>`<tr class="it"><td style="width:58%"><input data-cx="${i}" data-cxk="c" value="${esc(x.c)}" aria-label="Concepto" style="max-width:none"></td><td><input type="number" min="0" inputmode="numeric" data-cx="${i}" data-cxk="m" value="${+x.m||''}" placeholder="0" aria-label="Monto" style="min-width:130px"></td><td><button class="btn ghost sm" data-act="rmCosto" data-i="${i}" aria-label="Quitar">✕</button></td></tr>`).join('')}</tbody></table>`:''}
+  <div style="display:grid;gap:8px"><span class="mut" style="font-size:13.5px;font-weight:500">Personal y ayudantes ${PERS().length?'(tocá para sumar al evento)':''}</span><div class="row">${PERS().filter(x=>x.n).map(x=>`<button class="btn ghost sm" data-act="addPers" data-id="${esc(x.id)}">+ ${esc(x.n)} · ${gs(x.m)}</button>`).join('')}${PERS().filter(x=>x.n).length?'':'<button class="btn ghost sm" data-act="addCosto" data-c="Personal / ayudantes">+ Personal / ayudantes</button>'}<button class="btn ghost sm" data-act="persEdit">${PERS().length?'Editar personal':'Cargar mi personal'}</button></div></div>
+  <span class="mut" style="font-size:13.5px;font-weight:500">Otros costos</span>
+  <div class="row">${COSTOS_RAP.map(k=>`<button class="btn ghost sm" data-act="addCosto" data-c="${k}">+ ${k}</button>`).join('')}<button class="btn ghost sm" data-act="addCosto" data-c="">+ Otro</button></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))"><div class="stat"><span>Total costos</span><b id="cTot" style="font-size:22px">${gs(c)}</b></div><div class="stat"><span>Tu ganancia</span><b id="cGan" style="font-size:22px;color:${g<0?'var(--cor)':'var(--ok)'}">${gs(g)}</b></div><div class="stat"><span>Margen</span><b id="cMar" style="font-size:22px">${mg}%</b></div></div>
+  <div class="fg" style="align-items:end"><label class="fld"><span>¿Cuánto querés ganar? (%)</span><input type="number" min="0" max="95" inputmode="numeric" data-f="margenObj" value="${obj||''}" placeholder="Ej: 40"></label><div class="stat"><span>Total que tendrías que cobrar</span><b id="cSug" style="font-size:22px">${sug?gs(Math.ceil(sug/1000)*1000):'—'}</b></div></div></div>`}
+function updCost(){if(!E)return;const o=E.o,T=tot(o).total,c=costT(o),g=T-c,obj=+o.margenObj||0,sug=obj>0&&obj<100?c/(1-obj/100):0;
+  const s=(id,v)=>{const x=$('#'+id);if(x)x.textContent=v};s('cTot',gs(c));s('cGan',gs(g));s('cMar',(T>0?Math.round(g/T*100):0)+'%');s('cSug',sug?gs(Math.ceil(sug/1000)*1000):'—');const gn=$('#cGan');if(gn)gn.style.color=g<0?'var(--cor)':'var(--ok)'}
+function vCuentas(){const evm=S.eventos.filter(e=>(e.fecha||'').startsWith(mes)).sort(byF),gm=S.gastos.filter(g=>(g.fecha||'').startsWith(mes)).sort(byF);
+  const ing=evm.reduce((s,e)=>s+(+e.pagado||0),0),fac=evm.reduce((s,e)=>s+(+e.monto||0),0),tg=gm.reduce((s,g)=>s+(+g.monto||0),0);
+  const bc=GCATS.map(c=>[c,gm.filter(g=>g.cat===c).reduce((s,g)=>s+(+g.monto||0),0)]).filter(x=>x[1]),mx=Math.max(1,...bc.map(x=>x[1]));
+  return`<div class="hd"><h2>Cuentas</h2><input id="mes" type="month" value="${mes}" aria-label="Mes" style="width:auto"></div>
+  <div class="grid"><div class="card stat"><span>Facturado (${evm.length} eventos)</span><b>${gs(fac)}</b></div><div class="card stat"><span>Cobrado</span><b>${gs(ing)}</b></div><div class="card stat"><span>Por cobrar</span><b>${gs(Math.max(0,fac-ing))}</b></div></div>
+
+  <h3 style="margin:18px 0 0">Eventos del mes</h3>${evm.length?`<table class="stack"><thead><tr><th>Evento</th><th class="num">Monto</th><th class="num">Cobrado</th><th class="num">Falta</th><th></th></tr></thead><tbody>${evm.map(e=>`<tr><td>${fdate(e.fecha)} · ${esc(e.titulo)}</td><td class="num">${gs(e.monto)}</td><td class="num">${gs(e.pagado)}</td><td class="num">${gs(Math.max(0,(+e.monto||0)-(+e.pagado||0)))}</td><td><button class="btn ghost sm" data-act="pago" data-id="${e.id}">Cobro</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Sin eventos este mes.</p>'}`}
+
+function vAjustes(){const c=S.cfg,f=(k,l,t)=>`<label class="fld"><span>${l}</span>${t==='area'?`<textarea data-cfg="${k}">${esc(c[k])}</textarea>`:`<input data-cfg="${k}" ${t?`type="${t}"`:''} value="${esc(c[k])}">`}</label>`;
+  return`<div class="hd"><h2>Ajustes</h2></div><div class="card fg"><h3 style="grid-column:1/-1">Datos de tu empresa (salen en el PDF)</h3>${f('negocio','Nombre de la empresa')}${f('firma','Responsable que firma (nombre y apellido)')}${f('tel','Teléfono / WhatsApp')}${f('ciudad','Ciudad / dirección')}${f('ruc','RUC')}${f('email','Email')}${f('validez','Validez del presupuesto (días)','number')}<div style="grid-column:1/-1">${f('nota','Condiciones por defecto','area')}</div></div>
+  <div class="card" id="personal" style="margin-top:14px;display:grid;gap:10px"><h3>Personal y ayudantes</h3><p class="mut" style="margin:0">Cargá a tu gente y cuánto cobra por evento. En cada presupuesto los sumás a los costos internos con un toque, y el monto lo podés cambiar para ese evento.</p>
+  ${PERS().length?`<table><thead><tr><th>Nombre</th><th>Cobra por evento</th><th></th></tr></thead><tbody>${PERS().map((x,i)=>`<tr class="it"><td style="width:55%"><input data-pe="${i}" data-pek="n" value="${esc(x.n)}" placeholder="Ej: Mario" aria-label="Nombre" style="max-width:none"></td><td><input type="number" min="0" inputmode="numeric" data-pe="${i}" data-pek="m" value="${+x.m||''}" placeholder="Ej: 300000" aria-label="Cobra por evento" style="min-width:130px"></td><td><button class="btn ghost sm" data-act="rmPers" data-i="${i}" aria-label="Quitar">✕</button></td></tr>`).join('')}</tbody></table>`:''}
+  <div class="row"><button class="btn ghost" data-act="newPers">+ Agregar persona</button></div></div>
+  <div class="card" style="margin-top:14px;display:grid;gap:10px"><h3>Logo de tu empresa</h3><p class="mut" style="margin:0">Aparece arriba en cada presupuesto PDF. Usá una imagen PNG o JPG; si tiene fondo transparente, mejor.</p>${okLogo(c.logo)?`<div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;width:max-content;max-width:100%"><img src="${esc(c.logo)}" alt="Logo" style="max-height:90px;max-width:240px;display:block"></div>`:''}<div class="row"><label class="btn">${okLogo(c.logo)?'Cambiar logo':'Subir logo'}<input id="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>${okLogo(c.logo)?'<button class="btn red" data-act="rmLogo">Quitar logo</button>':''}</div></div>
+  ${HOST?`<div class="card" style="margin-top:14px;display:grid;gap:12px"><h3>Suscripción</h3><p style="margin:0;font-weight:600">${LIC.status==='licensed'?(LIC.exp?'Suscripción activa hasta el '+fdate(LIC.exp):'Licencia permanente activa')+(LIC.client?' · '+esc(LIC.client):''):LIC.status==='trial'?'Prueba gratis: te quedan '+LIC.days+' días con todas las funciones.':'Suscripción vencida.'}</p>${LIC.status==='licensed'?`<p class="mut" style="margin:0">Código de esta computadora: <b>${esc(MID)}</b></p><div class="row"><a class="btn ghost" href="${licWa()}" target="_blank" rel="noopener">Renovar por WhatsApp</a></div><details><summary class="mut" style="cursor:pointer">Cargar una clave nueva</summary><div style="display:grid;gap:12px;margin-top:12px">${licBox()}</div></details>`:buyBox()+'<h3>¿Ya tenés tu clave?</h3>'+licBox()}</div>
+  <div class="card" style="margin-top:14px;display:grid;gap:10px"><h3>Actualizaciones</h3><p class="mut" style="margin:0">Versión instalada: <b>${esc(VER)}</b>. MiRetal busca versiones nuevas solo al abrirse; también podés buscar ahora.</p><div class="row"><button class="btn ghost" data-act="upd">Buscar actualizaciones</button><label class="btn ghost">Instalar desde un archivo<input id="updf" type="file" accept=".html,text/html" hidden></label></div></div>`:''}
+  <div class="card" style="margin-top:14px;display:grid;gap:10px"><h3>Respaldo</h3>${HOST?'<p class="mut" style="margin:0">MiRetal guarda una copia de seguridad automática por día en Documentos\\MiRetal\\Respaldos (se conservan las últimas 30). También podés guardar una ahora o restaurar una copia.</p>':''}<p class="mut" style="margin:0${HOST?';display:none':''}">Guardá una copia de seguridad en un archivo, con tus equipos, combos, fotos, contactos y presupuestos. Guardala en tu carpeta Documentos o en un pendrive; con ese archivo recuperás todo en otro equipo con Restaurar respaldo.</p><div class="row"><button class="btn ghost" data-act="exp">Guardar copia de seguridad</button>${HOST?'<button class="btn ghost" data-act="bkFolder">Abrir carpeta de respaldos</button>':''}<label class="btn ghost">Restaurar respaldo<input id="imp" type="file" accept=".json,application/json" hidden></label>${S.equipos.length?'':'<button class="btn ghost" data-act="demo">Cargar datos de ejemplo</button>'}</div></div>`}
+
+/* ---------- formularios ---------- */
+let MF=null;
+function form(title,fields,val,ok,del){MF={fields,ok,del};
+  $('#modal').innerHTML=`<form class="sheet" id="mf"><h3>${esc(title)}</h3>${fields.map(f=>fld(f,val[f.k])).join('')}<div class="row end">${del?'<button type="button" class="btn red" data-act="mdel" style="margin-right:auto">Eliminar</button>':''}<button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn">Guardar</button></div></form>`;
+  $('#modal').hidden=false;setTimeout(()=>$('#mf input,#mf select')?.focus(),60)}
+function fld(f,v){const id='f_'+f.k;v=v??f.d??'';let i;
+  if(f.t==='select')i=`<select id="${id}" name="${f.k}">${f.o.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`}).join('')}</select>`;
+  else if(f.t==='area')i=`<textarea id="${id}" name="${f.k}">${esc(v)}</textarea>`;
+  else i=`<input id="${id}" name="${f.k}" type="${f.t||'text'}"${f.t==='number'?' inputmode="numeric" min="0" step="any"':''} value="${esc(v)}"${f.req?' required':''}>`;
+  return`<label class="fld" for="${id}"><span>${esc(f.l)}${f.req?' *':''}</span>${i}</label>`}
+function close(){$('#modal').hidden=true;$('#modal').innerHTML='';MF=null}
+function ask(msg,fn){$('#modal').innerHTML=`<div class="sheet"><h3>${esc(msg)}</h3><div class="row end"><button class="btn ghost" data-act="close">No</button><button class="btn red" data-act="yes">Sí, eliminar</button></div></div>`;$('#modal').hidden=false;ask.fn=fn}
+const FEQ=[{k:'nombre',l:'Nombre del equipo',req:1},{k:'cat',l:'Categoría',t:'select',o:CATS},{k:'cant',l:'Cantidad que tenés',t:'number',d:1},{k:'costo',l:'Costo de compra (c/u)',t:'number',d:0},{k:'precio',l:'Precio de alquiler suelto (c/u por evento)',t:'number',d:0},{k:'estado',l:'Estado',t:'select',o:['Bueno','En reparación','Fuera de servicio']},{k:'obs',l:'Marca, modelo, observaciones',t:'area'}];
+const FCT=[{k:'nombre',l:'Nombre',req:1},{k:'tel',l:'Teléfono / WhatsApp',t:'tel'},{k:'email',l:'Email',t:'email'},{k:'tipo',l:'Tipo',t:'select',o:['Cliente','Proveedor','Técnico / personal']},{k:'obs',l:'Notas',t:'area'}];
+const fG=()=>[{k:'fecha',l:'Fecha',t:'date',d:hoy()},{k:'cat',l:'Tipo de gasto',t:'select',o:GCATS},{k:'desc',l:'Detalle',req:1},{k:'monto',l:'Monto',t:'number',req:1},{k:'eventoId',l:'Evento (opcional)',t:'select',o:[['','— Ninguno —'],...[...S.eventos].sort(byF).reverse().map(e=>[e.id,fdate(e.fecha)+' · '+(e.titulo||'Evento')])]}];
+function upsert(k,o){const L=S[k],i=L.findIndex(x=>x.id===o.id);if(i<0)L.push(o);else L[i]=o;save(k)}
+function remove(k,id){S[k]=S[k].filter(x=>x.id!==id);save(k)}
+function crud(k,fields,title,id,extra){const cur=id?S[k].find(x=>x.id===id):{...extra};
+  form((id?'Editar ':'Nuevo ')+title,fields,cur||{},v=>{upsert(k,{...(cur||{}),...v,id:id||uid()})},id?()=>ask('¿Eliminar este registro?',()=>{remove(k,id);render()}):null)}
+function newE(kind,base){E={kind,o:{id:uid(),clienteId:'',fecha:'',lugar:'',items:[],transporte:0,descuento:0,...base}};go('edit')}
+function nextNum(){return S.presup.reduce((m,p)=>Math.max(m,+p.num||0),0)+1}
+function saveEd(){const o=E.o;if(E.kind==='eventos'&&!String(o.titulo||'').trim()){toast('Poné un nombre al evento');return false}upsert(E.kind,clone(o));toast('Guardado');return true}
+
+/* ---------- PDF, ICS, respaldo ---------- */
+async function bajar(name,data){if(HOST){const sub=/\.json$/i.test(name)?'Respaldos':/\.ics$/i.test(name)?'Recordatorios':'Presupuestos';saveMsg='Guardado en Documentos\\MiRetal\\'+sub;await hostSave(name,data,sub,/\.ics$/i.test(name)?{open:true}:{reveal:true});return}if(!DL){toast('Las descargas no funcionan en esta vista. Abrí la app en el navegador.');return}
+  try{await DL.save({filename:name,data});}catch(e){if(e&&e.code==='host_unavailable')toast('Esta app no puede guardar archivos. Abrí la página en el navegador.');else if(e&&e.code!=='declined')toast('No se pudo descargar')}}
+const clean=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+const waText=o=>`Estimado/a ${cli(o.clienteId)?.nombre||''}:\n\nReciba un cordial saludo de parte de ${S.cfg.negocio||'nuestra empresa'}. Conforme a lo conversado, le hacemos llegar el Presupuesto N° ${nro(o.num)} para su evento del ${flarga(o.fecha)}${o.lugar?', en '+o.lugar:''}.\n\nImporte total: ${gs(tot(o).total)} (son guaraníes ${letras(tot(o).total)}).\n\nAdjuntamos el documento en PDF con el detalle de los servicios y las condiciones. Quedamos a su entera disposición para cualquier consulta.\n\nAtentamente,\n${S.cfg.firma||S.cfg.negocio}${S.cfg.firma&&S.cfg.negocio?'\n'+S.cfg.negocio:''}${S.cfg.tel?'\nTel.: '+S.cfg.tel:''}`;
+const okLogo=u=>typeof u==='string'&&/^data:image\/(png|jpeg);base64,/.test(u);
+function procLogo(f){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,500/Math.max(im.width||1,im.height||1)),w=Math.max(1,Math.round((im.width||500)*k)),hh=Math.max(1,Math.round((im.height||500)*k)),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const x=cv.getContext('2d');x.drawImage(im,0,0,w,hh);let u=cv.toDataURL('image/png');
+  if(u.length>180000){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,hh);u=cv.toDataURL('image/jpeg',.85)}
+  S.cfg.logo=u;S.cfg.logoW=w;S.cfg.logoH=hh;save('cfg');render();toast('Logo guardado')};im.onerror=()=>toast('No se pudo leer esa imagen');im.src=r.result};r.readAsDataURL(f)}
+const nro=n=>String(+n||0).padStart(4,'0');
+const flarga=s=>s?pd(s).toLocaleDateString('es-PY',{day:'numeric',month:'long',year:'numeric'}):'a confirmar';
+function letras(n){n=Math.floor(Math.abs(+n||0));if(!n)return'cero';
+  const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+  const D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const tres=x=>{if(x===100)return'cien';const c=Math.floor(x/100),r=x%100;let s=C[c];if(r)s+=(s?' ':'')+(r<30?U[r]:D[Math.floor(r/10)]+(r%10?' y '+U[r%10]:''));return s};
+  const apoc=s=>s.replace(/veintiuno$/,'veintiún').replace(/uno$/,'un');
+  const mi=Math.floor(n/1e6),k=Math.floor(n%1e6/1000),r=n%1000,p=[];
+  if(mi)p.push(mi===1?'un millón':apoc(letras(mi))+' millones');if(k)p.push(k===1?'mil':apoc(tres(k))+' mil');if(r)p.push(tres(r));return p.join(' ')}
+function pdf(p){const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('El generador de PDF no cargó. Revisá tu conexión.');return}
+  const d=new J({unit:'mm',format:'a4'}),c=S.cfg,cl=cli(p.clienteId)||{},T=tot(p),G=[0,70,60],L=20,R=190,W=R-L;let y;
+  const txt=(t,x,yy,o)=>d.text(t,x,yy,o),font=(w,s)=>{d.setFont('helvetica',w);if(s)d.setFontSize(s)};
+  d.setFillColor(...G);d.rect(0,0,210,30,'F');let tx=L;
+  if(okLogo(c.logo)){try{const r=(+c.logoW||1)/(+c.logoH||1);let lh=20,lw=lh*r;if(lw>44){lw=44;lh=lw/r}d.setFillColor(255,255,255);d.roundedRect(L-2,15-lh/2-2,lw+4,lh+4,2,2,'F');d.addImage(c.logo,c.logo.startsWith('data:image/png')?'PNG':'JPEG',L,15-lh/2,lw,lh);tx=L+lw+7}catch(x){}}
+  d.setTextColor(255);font('bold',17);txt(c.negocio||'Alquiler de sonido',tx,14,{maxWidth:R-45-tx});
+  font('normal',8.5);txt([c.ciudad,c.tel&&'Tel./WhatsApp: '+c.tel,c.email,c.ruc&&'RUC: '+c.ruc].filter(Boolean).join('   ·   '),tx,22,{maxWidth:R-45-tx});
+  font('bold',12);txt('PRESUPUESTO',R,13,{align:'right'});font('normal',10);txt('N° '+nro(p.num),R,20,{align:'right'});
+  d.setTextColor(30);y=42;font('normal',10.5);
+  const ciudad=String(c.ciudad||'').split(/[,·-]/)[0].trim();txt((ciudad?ciudad+', ':'')+flarga(p.creado||hoy()),R,y,{align:'right'});
+  y+=12;txt('Señor/a',L,y);y+=6;font('bold');txt(cl.nombre||'________________________',L,y);font('normal');if(cl.tel){y+=5.5;txt('Tel.: '+cl.tel,L,y)}
+  y+=6;font('bold');txt('Presente',L,y);const pw=d.getTextWidth('Presente');d.setLineWidth(.3);d.line(L,y+1,L+pw,y+1);
+  y+=11;font('normal');txt('De nuestra mayor consideración:',L,y);
+  y+=8;const intro=d.splitTextToSize('Por medio de la presente, nos dirigimos a usted a fin de hacerle llegar nuestro presupuesto para el servicio de sonido, iluminación y efectos especiales para su evento a realizarse el día '+flarga(p.fecha)+(p.lugar?', en '+p.lugar:'')+', conforme al siguiente detalle:',W);
+  txt(intro,L,y,{lineHeightFactor:1.4});y+=intro.length*5.6+5;
+  const cols=[L+2,R-62,R-34,R-2];
+  const head=()=>{d.setFillColor(...G);d.rect(L,y-5.5,W,8.5,'F');d.setTextColor(255);font('bold',9.5);txt('DESCRIPCIÓN',cols[0],y);txt('CANT.',cols[1],y,{align:'right'});txt('PRECIO UNIT.',cols[2],y,{align:'right'});txt('SUBTOTAL',cols[3],y,{align:'right'});d.setTextColor(30);font('normal',10);y+=9};
+  head();(p.items||[]).forEach(l=>{font(l.tipo==='combo'?'bold':'normal',10);const nm=d.splitTextToSize(l.nombre,92);font('normal',8.5);const inc=l.tipo==='combo'?d.splitTextToSize('Incluye: '+compTxt(l)+'.',94):[];
+    const h=nm.length*5+inc.length*4+4;if(y+h>268){d.addPage();y=22;head()}
+    font(l.tipo==='combo'?'bold':'normal',10);txt(nm,cols[0],y);font('normal');txt(String(+l.cant||0),cols[1],y,{align:'right'});txt(gs(l.precio),cols[2],y,{align:'right'});txt(gs((+l.cant||0)*(+l.precio||0)),cols[3],y,{align:'right'});
+    if(inc.length){font('italic',8.5);d.setTextColor(90);txt(inc,cols[0],y+nm.length*5-0.5);d.setTextColor(30)}
+    y+=h;d.setDrawColor(210);d.setLineWidth(.2);d.line(L,y-4.5,R,y-4.5)});
+  if(y>220){d.addPage();y=22}y+=2;font('normal',10);
+  const line=(a,v,b)=>{font(b?'bold':'normal');txt(a,cols[2]-30,y,{align:'right'});txt(v,cols[3],y,{align:'right'});y+=6};
+  if(+p.transporte||+p.descuento)line('Subtotal:',gs(T.sub));if(+p.transporte)line('Transporte:',gs(p.transporte));if(+p.descuento)line('Descuento:','- '+gs(p.descuento));
+  d.setFillColor(230,240,236);d.rect(R-80,y-5,80,9,'F');font('bold',11.5);txt('TOTAL',cols[2]-30,y+1,{align:'right'});txt(gs(T.total),cols[3],y+1,{align:'right'});y+=11;
+  font('italic',9.5);const son=d.splitTextToSize('Son guaraníes: '+letras(T.total)+'.',W);txt(son,L,y);y+=son.length*5+6;
+  const cond=d.splitTextToSize(p.nota||c.nota||'',W-4);if(y+cond.length*5+40>285){d.addPage();y=22}
+  font('bold',10);txt('Condiciones',L,y);y+=6;font('normal',9.5);txt(cond,L,y,{lineHeightFactor:1.35});y+=cond.length*5+2;
+  txt('Validez de la oferta: '+(+c.validez||15)+' días a partir de la fecha de emisión.',L,y);y+=10;
+  font('normal',10.5);const desp=d.splitTextToSize('Sin otro particular, y a la espera de una respuesta favorable, aprovechamos la oportunidad para saludarle muy atentamente.',W);txt(desp,L,y,{lineHeightFactor:1.4});
+  y=Math.max(y+desp.length*5.6+22,255);if(y>272){d.addPage();y=60}
+  d.setDrawColor(60);d.setLineWidth(.3);d.line(R-65,y,R,y);font('bold',10);txt(c.firma||c.negocio||'',R-32.5,y+5,{align:'center'});font('normal',9);txt(c.firma&&c.negocio?c.negocio:'Firma y aclaración',R-32.5,y+10,{align:'center'});
+  (p.items||[]).filter(l=>l.tipo==='combo').forEach(l=>{const fs=fotosDe(l).filter(f=>okImg(FOT[f.id]));if(!fs.length)return;d.addPage();y=24;d.setTextColor(30);font('bold',16);txt('Fotos de referencia',L,y);font('normal',10.5);d.setTextColor(110);txt(l.nombre+': así se ve un evento con este combo y los equipos que incluye.',L,y+7,{maxWidth:W});d.setTextColor(30);y+=18;
+    const cw=(W-6)/2;let col=0,rowH=0;fs.forEach(f=>{const r=(+f.w||4)/(+f.h||3);let w=cw,hh=w/r;if(hh>105){hh=105;w=hh*r}if(col===0&&y+hh>280){d.addPage();y=22}const x=L+col*(cw+6)+(cw-w)/2;try{d.addImage(FOT[f.id],'JPEG',x,y,w,hh)}catch(e){}rowH=Math.max(rowH,hh);if(col===1){y+=rowH+6;rowH=0;col=0}else col=1})});
+  const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);font('normal',8);d.setTextColor(130);txt('Presupuesto N° '+nro(p.num)+'  ·  Página '+i+' de '+np,105,290,{align:'center'})}
+  return d.output('blob')}
+const icsT=s=>String(s||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+function ics(e){const [h,m]=(e.hora||'20:00').split(':'),st=e.fecha.replace(/-/g,'')+'T'+pad(h)+pad(m)+'00',now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const lleva='Llevar: '+carga(e).map(r=>r.cant+' '+r.nombre).join(', ')+(e.notas?'\n'+e.notas:'');
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MiRetal//ES','BEGIN:VEVENT','UID:'+e.id+'@sonorenta','DTSTAMP:'+now,'DTSTART:'+st,'DURATION:PT6H','SUMMARY:'+icsT(e.titulo+' - '+cName(e.clienteId)),'LOCATION:'+icsT(e.lugar),'DESCRIPTION:'+icsT(lleva),
+    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:'+icsT('Mañana: '+e.titulo+'. Preparar la carga.'),'END:VALARM','BEGIN:VALARM','TRIGGER:-PT3H','ACTION:DISPLAY','DESCRIPTION:'+icsT('En 3 horas: '+e.titulo),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+function demo(){const a=[['Medio (parlante de medios)','Sonido',4,4500000,250000],['Grave (subwoofer 18")','Sonido',4,6000000,300000],['Cabezal móvil beam','Iluminación',12,2800000,120000],['Strobo LED','Iluminación',12,600000,50000],['Máquina de humo','Efectos',2,800000,100000],['Máquina de chispas fría','Efectos',2,2500000,250000],['Pantalla LED 3x2','Pantallas y video',1,25000000,800000],['Pista París','Pistas',1,8000000,500000],['Pista LED','Pistas',1,15000000,900000],['Consola DJ','Sonido',2,5000000,200000]];
+  const tag={};S.equipos=a.map(([nombre,cat,cant,costo,precio])=>{const o={id:uid(),nombre,cat,cant,costo,precio,estado:'Bueno',obs:'Dato de ejemplo'};tag[nombre.split(' ')[0]+cat]=o.id;return o});
+  const id=n=>S.equipos.find(e=>e.nombre.startsWith(n)).id;
+  const c15={id:uid(),nombre:'Combo 15 años',precio:3500000,serv:'DJ',comp:[[id('Medio'),2],[id('Grave'),2],[id('Cabezal'),6],[id('Strobo'),6],[id('Máquina de humo'),1],[id('Pantalla'),1],[id('Pista París'),1],[id('Máquina de chispas'),1],[id('Consola'),1]].map(([eqId,cant])=>({eqId,cant}))};
+  const cCum={id:uid(),nombre:'Combo cumpleaños',precio:1500000,serv:'DJ',comp:[[id('Medio'),2],[id('Grave'),1],[id('Cabezal'),4],[id('Máquina de humo'),1],[id('Consola'),1]].map(([eqId,cant])=>({eqId,cant}))};
+  S.combos=[c15,cCum];if(!PERS().length){S.cfg.personal=[{id:uid(),n:'Mario',m:300000},{id:uid(),n:'Luis',m:200000}];save('cfg')}
+  const c={id:uid(),nombre:'Cliente de ejemplo',tel:'0981000000',email:'',tipo:'Cliente',obs:'Dato de ejemplo'};S.contactos.push(c);
+  const f=pd(hoy());f.setDate(f.getDate()+5);const fe=f.getFullYear()+'-'+pad(f.getMonth()+1)+'-'+pad(f.getDate());
+  const its=[lineFromCombo(c15)];
+  S.eventos.push({id:uid(),titulo:'15 años de ejemplo',fecha:fe,hora:'21:00',lugar:'Salón del centro',clienteId:c.id,items:its,transporte:150000,descuento:0,monto:3650000,pagado:1000000,notas:'Llevar alargues y una zapatilla extra',chk:{}});
+  ['equipos','combos','contactos','eventos'].forEach(save);toast('Datos de ejemplo cargados');render()}
+
+/* ---------- acciones ---------- */
+const ACT={
+  go:d=>go(d.t),
+  newEq:()=>crud('equipos',FEQ,'equipo'),editEq:d=>crud('equipos',FEQ,'equipo',d.id),
+  newCt:d=>{const back=d.back&&E;form('Nuevo contacto',FCT,{},v=>{const c={...v,id:uid()};upsert('contactos',c);if(back){E.o.clienteId=c.id}})},
+  editCt:d=>crud('contactos',FCT,'contacto',d.id),
+  newG:d=>crud('gastos',fG(),'gasto',null,{eventoId:d.ev||'',fecha:hoy()}),editG:d=>crud('gastos',fG(),'gasto',d.id),
+  newCombo:()=>{CE={id:uid(),nombre:'',precio:0,serv:'',comp:[],fotos:[]};go('cedit')},
+  editCombo:d=>{CE=clone(combo(d.id));CE.comp=CE.comp||[];CE.fotos=CE.fotos||[];go('cedit')},
+  rmFoto:d=>{const f=CE.fotos.splice(+d.i,1)[0];if(f&&!S.presup.some(p=>(p.items||[]).some(l=>(l.fotos||[]).some(x=>x.id===f.id))))delFoto(f.id);render()},
+  rmComp:d=>{CE.comp.splice(+d.i,1);render()},
+  saveCombo:()=>{if(!String(CE.nombre||'').trim()){toast('Poné un nombre al combo');return}CE.comp=CE.comp.filter(x=>+x.cant>0);upsert('combos',clone(CE));toast('Combo guardado');go('combos')},
+  delCombo:()=>ask('¿Eliminar este combo? Los presupuestos que ya lo usan no cambian.',()=>{remove('combos',CE.id);go('combos')}),
+  newPresup:()=>newE('presup',{num:nextNum(),creado:hoy(),nota:'',estado:'Borrador'}),
+  newEv:()=>newE('eventos',{titulo:'',fecha:tab==='eventos'?sel:hoy(),hora:'20:00',monto:0,pagado:0,notas:'',chk:{}}),
+  openP:d=>{E={kind:'presup',o:clone(S.presup.find(x=>x.id===d.id))};go('edit');preFotos(E.o)},
+  openEv:d=>{evId=d.id;go('ev')},editEv:d=>{E={kind:'eventos',o:clone(S.eventos.find(x=>x.id===d.id))};go('edit')},
+  cancel:()=>go(E.kind==='presup'?'presup':S.eventos.some(x=>x.id===E.o.id)?'ev':'eventos'),
+  saveEd:()=>{if(!saveEd())return;if(E.kind==='eventos'){evId=E.o.id;go('ev')}else render()},
+  delEd:()=>ask('¿Eliminar este '+(E.kind==='presup'?'presupuesto':'evento')+'?',()=>{remove(E.kind,E.o.id);go(E.kind==='presup'?'presup':'eventos')}),
+  delEv:d=>ask('¿Eliminar este evento?',()=>{remove('eventos',d.id);go('eventos')}),
+  rmIt:d=>{E.o.items.splice(+d.i,1);render()},
+  addLibre:()=>form('Servicio o extra',[{k:'nombre',l:'Detalle',req:1},{k:'cant',l:'Cantidad',t:'number',d:1},{k:'precio',l:'Precio',t:'number',d:0}],{},v=>{E.o.items.push({tipo:'libre',nombre:v.nombre,cant:v.cant||1,precio:v.precio})}),
+  useTot:()=>{E.o.monto=tot(E.o).total;render()},
+  enviar:async()=>{if(!saveEd())return;if(fotosPresup(E.o).some(f=>!FOT[f.id]))await preFotos(E.o);const b=pdf(E.o);if(!b)return;const name=clean('Presupuesto '+nro(E.o.num)+' '+cName(E.o.clienteId))+'.pdf';
+    try{const file=new File([b],name,{type:'application/pdf'}),fx=fotosPresup(E.o).filter(f=>okImg(FOT[f.id])).map((f,i)=>new File([d2b(FOT[f.id])],'Foto '+(i+1)+'.jpg',{type:'image/jpeg'})),all=[file,...fx],files=navigator.canShare&&navigator.canShare({files:all})?all:[file];if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files,text:waText(E.o),title:name});render();return}}catch(x){if(x&&x.name==='AbortError'){render();return}}
+    render();if(HOST){const sub='Presupuestos\\Presupuesto '+nro(E.o.num)+' - '+clean(cName(E.o.clienteId));const fs=fotosPresup(E.o).filter(f=>okImg(FOT[f.id]));
+      for(let i=0;i<fs.length;i++)await hostSave('Foto '+(i+1)+'.jpg',d2b(FOT[fs[i].id]),sub,{quiet:true});saveMsg='Se abrió la carpeta con el PDF'+(fs.length?' y las fotos':'')+'. Arrastralos al chat de WhatsApp.';await hostSave(name,b,sub,{reveal:true});
+      const cl=cli(E.o.clienteId),w=cl?waLink(cl.tel,waText(E.o)):'';if(w)window.open(w,'_blank');return}
+    await bajar(name,b);toast('PDF guardado. Ahora tocá Abrir chat de WhatsApp y adjuntalo.')},
+  pdf:async()=>{saveEd();render();await preFotos(E.o);const b=pdf(E.o);if(b)await bajar(clean('Presupuesto '+nro(E.o.num)+' '+cName(E.o.clienteId))+'.pdf',b)},
+  toEv:()=>{const p=E.o;if(!p.fecha){toast('Poné la fecha del evento primero');return}p.estado='Aceptado';upsert('presup',clone(p));
+    const cb=(p.items||[]).find(l=>l.tipo==='combo');
+    const ev={id:uid(),titulo:(cb?cb.nombre.replace(/^Combo\s*/i,'')+' · ':'')+cName(p.clienteId),fecha:p.fecha,hora:'20:00',lugar:p.lugar,clienteId:p.clienteId,items:clone(p.items),transporte:p.transporte,descuento:p.descuento,monto:tot(p).total,pagado:0,notas:'',presupId:p.id,costos:clone(p.costos||[]),chk:{}};
+    upsert('eventos',ev);evId=ev.id;toast('Evento creado en el calendario');go('ev')},
+  allChk:d=>{const e=S.eventos.find(x=>x.id===evId);e.chk=e.chk||{};carga(e).forEach(r=>{e.chk[r.k]={...(e.chk[r.k]||{}),[d.k]:true}});save('eventos');render()},
+  pago:d=>{const e=S.eventos.find(x=>x.id===d.id);form('Cobro · '+(e.titulo||'Evento'),[{k:'monto',l:'Monto acordado',t:'number'},{k:'pagado',l:'Total cobrado hasta ahora',t:'number'}],e,v=>{Object.assign(e,v);save('eventos')})},
+  ics:d=>{const e=S.eventos.find(x=>x.id===d.id);bajar(clean(e.titulo||'evento')+'.ics',ics(e))},
+  day:d=>{sel=d.f;render()},calM:d=>{const [y,m]=cal.split('-').map(Number),n=new Date(y,m-1+(+d.d),1);cal=n.getFullYear()+'-'+pad(n.getMonth()+1);render()},
+  more:()=>{$('#modal').innerHTML=`<div class="sheet"><h3>Más opciones</h3><div class="more">${[['equipos','Equipos'],['contactos','Contactos'],['ajustes','Ajustes de la empresa']].map(([k,l])=>`<button class="nv" data-tab="${k}">${ic(k)}${l}</button>`).join('')}</div><button class="btn ghost" data-act="close">Cerrar</button></div>`;$('#modal').hidden=false},
+  rmLogo:()=>{delete S.cfg.logo;save('cfg');render();toast('Logo quitado')},
+  exp:()=>backupNow(false),
+  bkFolder:()=>hostSend({type:'miretal-folder',sub:'Respaldos'}),
+  licSheet:()=>{$('#modal').innerHTML=`<div class="sheet"><div class="row sp"><h3 style="font-size:24px">Tu suscripción</h3><button class="btn ghost sm" data-act="close">Cerrar</button></div><p style="margin:0;font-weight:600">${LIC.status==='licensed'?(LIC.exp?'Suscripción activa hasta el '+fdate(LIC.exp):'Licencia permanente activa'):LIC.status==='trial'?'Prueba gratis: te quedan '+LIC.days+(LIC.days===1?' día':' días')+' con todas las funciones.':'Suscripción vencida.'}</p>${LIC.status==='licensed'?`<p class="mut" style="margin:0">Código de esta computadora: <b>${esc(MID)}</b></p><a class="btn" href="${licWa()}" target="_blank" rel="noopener">Renovar por WhatsApp</a>`:buyBox()+'<h3>¿Ya tenés tu clave?</h3>'+licBox()}</div>`;$('#modal').hidden=false},
+  addPers:d=>{const x=PERS().find(y=>y.id===d.id);if(!x)return;(E.o.costos=E.o.costos||[]).push({c:'Personal: '+x.n,m:+x.m||0,pid:x.id});render()},
+  persEdit:()=>{go('ajustes');setTimeout(()=>{const c=$('#personal');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},60)},
+  newPers:()=>{PERS().push({id:uid(),n:'',m:0});save('cfg');render();const ins=document.querySelectorAll('[data-pek="n"]');ins.length&&ins[ins.length-1].focus()},
+  rmPers:d=>{PERS().splice(+d.i,1);save('cfg');render()},
+  addCosto:d=>{(E.o.costos=E.o.costos||[]).push({c:d.c||'',m:0});render();const ins=document.querySelectorAll('[data-cxk="'+(d.c?'m':'c')+'"]');ins.length&&ins[ins.length-1].focus()},
+  rmCosto:d=>{E.o.costos.splice(+d.i,1);render()},
+  upd:()=>{hostSend({type:'miretal-check'});toast('Buscando actualizaciones…')},
+  licAct:async()=>{const k=$('#licKey'),m=$('#licMsg');if(!k)return;const r=await licActivate(k.value);if(m){m.style.color=r.ok?'var(--ok)':'var(--cor)';m.textContent=r.msg}if(r.ok){toast(r.msg);render()}},
+  licCopy:async()=>{try{await navigator.clipboard.writeText(MID);toast('Código copiado')}catch(e){toast('Copialo a mano: '+MID)}},
+  demo,close,yes:()=>{const f=ask.fn;close();f&&f()},mdel:()=>{const f=MF.del;close();f()}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){if(!$('#modal').hidden)close();go(t.dataset.tab);return}if(!ready&&t.dataset.act!=='close')return;const f=ACT[t.dataset.act];if(f){e.preventDefault();f(t.dataset,t)}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)close()});
+document.addEventListener('submit',e=>{if(e.target.id!=='mf')return;e.preventDefault();const fd=new FormData(e.target),v={};
+  MF.fields.forEach(f=>{const x=fd.get(f.k);v[f.k]=f.t==='number'?(+x||0):String(x??'').trim()});const ok=MF.ok;close();ok(v);render();toast('Guardado')});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q'){q=t.value;$('#eqlist').innerHTML=eqRows();return}
+  if(t.dataset.pe!=null){const x=PERS()[+t.dataset.pe];if(x){x[t.dataset.pek]=t.dataset.pek==='m'?(+t.value||0):t.value;save('cfg')}return}
+  if(tab==='cedit'&&CE){if(t.dataset.cf)CE[t.dataset.cf]=t.type==='number'?(+t.value||0):t.value;else if(t.dataset.ci!=null)CE.comp[+t.dataset.ci].cant=+t.value||0;return}
+  if(tab!=='edit'||!E)return;
+  if(t.dataset.f){E.o[t.dataset.f]=t.type==='number'?(+t.value||0):t.value}
+  else if(t.dataset.i!=null&&t.dataset.k){E.o.items[+t.dataset.i][t.dataset.k]=+t.value||0}
+  else if(t.dataset.cx!=null){const c=E.o.costos[+t.dataset.cx];c[t.dataset.cxk]=t.dataset.cxk==='m'?(+t.value||0):t.value}else return;
+  const T=tot(E.o);E.o.items.forEach((i,x)=>{const s=$('#st'+x);if(s)s.textContent=gs((+i.cant||0)*(+i.precio||0))});const tt=$('#tot');if(tt)tt.textContent=gs(T.total);updCost()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='addEq'&&t.value){const [k,id]=t.value.split(':');if(k==='c'){const c=combo(id);if(c){E.o.items.push(lineFromCombo(c));preFotos(E.o)}}else{const q2=eq(id);if(q2){const ex=E.o.items.find(i=>i.eqId===q2.id&&!i.tipo);if(ex)ex.cant=(+ex.cant||0)+1;else E.o.items.push({eqId:q2.id,nombre:q2.nombre,cant:1,precio:+q2.precio||0})}}render();return}
+  if(t.id==='addComp'&&t.value){const ex=CE.comp.find(x=>x.eqId===t.value);if(ex)ex.cant=(+ex.cant||0)+1;else CE.comp.push({eqId:t.value,cant:1});render();return}
+  if(tab==='edit'&&(t.dataset.f==='fecha'||t.dataset.f==='clienteId')){render();return}
+  if(t.dataset.cfg){S.cfg[t.dataset.cfg]=t.type==='number'?(+t.value||0):t.value;save('cfg');$('#biz').textContent=S.cfg.negocio||'Alquiler de sonido e iluminación';toast('Guardado');return}
+  if(t.dataset.chk){const ev=S.eventos.find(x=>x.id===evId);ev.chk=ev.chk||{};ev.chk[t.dataset.k]={...(ev.chk[t.dataset.k]||{}),[t.dataset.chk]:t.checked};save('eventos');render();return}
+  if(t.id==='logo'&&t.files[0]){procLogo(t.files[0]);t.value='';return}
+  if(t.id==='fotos'&&t.files.length&&CE){const fs=[...t.files].slice(0,6-CE.fotos.length);t.value='';(async()=>{let n=0;for(const f of fs){const pr=$('#fprog');if(pr)pr.textContent='Subiendo '+(++n)+' de '+fs.length+'…';try{const {u,w,h:hh}=await comprimir(f),id=uid();if(await putFoto(id,u))CE.fotos.push({id,w,h:hh})}catch(x){toast('Una imagen no se pudo leer')}}if(tab==='cedit')render();toast('Fotos agregadas. Tocá Guardar combo.')})();return}
+  if(t.id==='updf'&&t.files[0]){const r=new FileReader();r.onload=()=>{const x=String(r.result||''),m=x.match(/name="miretal-version"\s+content="([0-9.]+)"/);if(!m||!x.includes('MiRetal')){toast('Ese archivo no es una actualización de MiRetal');return}hostSend({type:'miretal-update',html:x});toast('Instalando la versión '+m[1]+'…')};r.readAsText(t.files[0]);t.value='';return}
+  if(t.id==='mes'&&t.value){mes=t.value;render();return}
+  if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.equipos))throw 0;
+    ask('¿Reemplazar todos tus datos por los del respaldo?',()=>{KEYS.forEach(k=>{if(o[k]!=null){S[k]=o[k];save(k)}});if(o.fotos&&typeof o.fotos==='object')Object.entries(o.fotos).forEach(([id,u])=>{if(okImg(u))putFoto(id,u)});S.cfg={...DEFCFG,...S.cfg};toast('Respaldo restaurado');render()});
+    $('#modal .btn.red').textContent='Sí, restaurar'}catch(x){toast('Ese archivo no es un respaldo válido')}};r.readAsText(t.files[0]);t.value=''}});
+render();boot();
+}
+</script>
+</body></html>
