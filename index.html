@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MiRetal</title>
-<meta name="miretal-version" content="1.0.5">
+<meta name="miretal-version" content="1.0.6">
 <meta name="claude:search" content="MiRetal: software de gestión para empresas de alquiler de sonido e iluminación, con inventario de equipos, combos para eventos como 15 años, contactos, presupuestos formales en PDF con logo para enviar por WhatsApp y calendario de eventos con lista de carga. Diseño minimalista moderno en blanco y negro, con mucho espacio, letras grandes y barra de íconos abajo en el celular, al estilo de las apps de Apple o Notion.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -223,10 +223,10 @@ async function licActivate(key){const v=await verifyKey(key);
   lset('miretal_license',String(key).trim().replace(/\s+/g,''));await licEval();renderLic();return{ok:true,msg:'¡Licencia activada! Gracias por usar MiRetal.'}}
 const licWa=()=>'https://wa.me/'+VEND+'?text='+encodeURIComponent('Hola, quiero '+(LIC.status==='licensed'?'renovar':'activar')+' mi suscripción de MiRetal. Código de mi PC: '+MID+(S.cfg.negocio?' · Empresa: '+S.cfg.negocio:''));
 const daysTo=s=>s?Math.round((pd(s)-pd(hoy()))/864e5):999;
-const PLANES=[['Mensual','se renueva cada mes'],['Trimestral','3 meses'],['Anual','12 meses, el más conveniente'],['Permanente','pago único, sin vencimiento']];
-const buyWa=pl=>'https://wa.me/'+VEND+'?text='+encodeURIComponent('Hola, quiero comprar MiRetal, plan '+pl+'. Código de mi PC: '+MID+(S.cfg.negocio?' · Empresa: '+S.cfg.negocio:'')+'. ¿Cómo hago el pago?');
+const PLANES=[['Mensual','se renueva cada mes',120000,''],['Trimestral','3 meses · Gs. 110.000 por mes',330000,''],['Anual','12 meses · 2 meses gratis',1200000,'El más elegido'],['Permanente','pago único, sin vencimiento',2900000,'']];
+const buyWa=(pl,pr)=>'https://wa.me/'+VEND+'?text='+encodeURIComponent('Hola, quiero comprar MiRetal, plan '+pl+(pr?' ('+gs(pr)+')':'')+'. Código de mi PC: '+MID+(S.cfg.negocio?' · Empresa: '+S.cfg.negocio:'')+'. ¿Cómo hago el pago?');
 function buyBox(){return`<div style="display:grid;gap:10px"><h3>Comprar MiRetal</h3><p class="mut" style="margin:0">Elegí tu plan. Coordinás el pago por WhatsApp con Electrónica Barrios y te enviamos la clave de activación al instante.</p>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px">${PLANES.map(([n,d])=>`<a class="card" href="${buyWa(n)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:grid;gap:4px;background:var(--bg);border:1px solid var(--soft2)"><b style="font-size:18px">${n}</b><span class="mut" style="font-size:14px">${d}</span><span style="color:var(--acc);font-weight:600;font-size:14px;margin-top:6px">Comprar por WhatsApp →</span></a>`).join('')}</div></div>`}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px">${PLANES.map(([n,d,pr,tag])=>`<a class="card" href="${buyWa(n,pr)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:grid;gap:4px;background:var(--bg);border:${tag?'2px solid var(--ink)':'1px solid var(--soft2)'}">${tag?`<span class="chip" style="justify-self:start;background:var(--ink);color:var(--bg)">${tag}</span>`:''}<b style="font-size:18px">${n}</b><b style="font-size:24px;letter-spacing:-.02em">${gs(pr)}</b><span class="mut" style="font-size:14px">${d}</span><span style="color:var(--acc);font-weight:600;font-size:14px;margin-top:6px">Comprar por WhatsApp →</span></a>`).join('')}</div></div>`}
 function licBox(){return`<p class="mut" style="margin:0">Código de esta computadora. Envialo para recibir tu clave:</p><div class="code">${esc(MID)}</div>
   <label class="fld"><span>Pegá acá tu clave de licencia</span><textarea id="licKey" spellcheck="false" style="font:12px ui-monospace,Consolas,monospace;min-height:80px"></textarea></label><div id="licMsg" class="warn" style="min-height:20px"></div>
   <div class="row"><button class="btn" data-act="licAct">Activar</button><button class="btn ghost" data-act="licCopy">Copiar código</button><a class="btn wa" href="${licWa()}" target="_blank" rel="noopener">Pedir clave por WhatsApp</a></div>`}
