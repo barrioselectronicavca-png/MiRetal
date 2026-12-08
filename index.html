@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MiRental</title>
 <!-- MiRental (antes MiRetal) -->
-<meta name="miretal-version" content="1.0.8">
+<meta name="miretal-version" content="1.0.9">
 <meta name="claude:search" content="MiRental: software de gestión para empresas de alquiler de sonido e iluminación, con inventario de equipos, combos para eventos como 15 años, contactos, presupuestos formales en PDF con logo para enviar por WhatsApp y calendario de eventos con lista de carga. Diseño minimalista moderno en blanco y negro, con mucho espacio, letras grandes y barra de íconos abajo en el celular, al estilo de las apps de Apple o Notion.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -268,8 +268,32 @@ function render(){
   const V={inicio:vInicio,equipos:vEquipos,combos:vCombos,cedit:vCEdit,contactos:vContactos,presup:vPresup,eventos:vEventos,cuentas:vCuentas,ajustes:vAjustes,edit:vEdit,ev:vEv};
   $('#view').innerHTML=(V[tab]||vInicio)();thumbs();
 }
+const evTot=e=>{const t=tot(e).total;return t>0?t:(+e.monto||0)};
+const evPag=e=>(e.pagos&&e.pagos.length)?e.pagos.reduce((s,x)=>s+(+x.monto||0),0):(+e.pagado||0);
+const evSal=e=>Math.max(0,evTot(e)-evPag(e));
+const payChip=e=>{const T=evTot(e),P=evPag(e);return !T?'':P>=T?'<span class="chip k">Pagado</span>':P>0?'<span class="chip b">Seña</span>':'<span class="chip w">Sin pago</span>'};
+const moneyLine=e=>{const T=evTot(e),P=evPag(e);return T?`<br><span style="font-size:14px;font-weight:600">Total ${gs(T)} · Pagó ${gs(P)} · <span style="color:${P>=T?'var(--ok)':'var(--cor)'}">Saldo ${gs(Math.max(0,T-P))}</span></span>`:''};
+const nextRecibo=()=>S.eventos.reduce((m,e)=>Math.max(m,...(e.pagos||[]).map(x=>+x.n||0)),0)+1;
+function wrapTxt(x,txt,maxW){const w=String(txt).split(' '),L=[];let l='';w.forEach(p=>{const t=l?l+' '+p:p;if(x.measureText(t).width>maxW&&l){L.push(l);l=p}else l=t});if(l)L.push(l);return L}
+async function reciboImg(e,pg){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),c=S.cfg,cl=cli(e.clienteId)||{},F='Inter,Segoe UI,Arial,sans-serif';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#00463c';x.fillRect(0,0,W,210);let tx=70;
+  if(okLogo(c.logo)){try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=c.logo});const r=im.width/im.height;let lh=120,lw=lh*r;if(lw>220){lw=220;lh=lw/r}x.fillStyle='#fff';x.beginPath();x.roundRect(60,105-lh/2-10,lw+20,lh+20,16);x.fill();x.drawImage(im,70,105-lh/2,lw,lh);tx=70+lw+40}catch(err){}}
+  x.fillStyle='#fff';x.font='800 46px '+F;x.fillText(c.negocio||'Alquiler de sonido',tx,95,W-tx-60);x.font='500 26px '+F;x.fillText([c.ciudad,c.tel&&'Tel./WhatsApp '+c.tel,c.ruc&&'RUC '+c.ruc].filter(Boolean).join('  ·  '),tx,145,W-tx-60);
+  x.fillStyle='#111';x.font='800 54px '+F;x.fillText('COMPROBANTE DE PAGO',70,310);x.font='600 30px '+F;x.fillStyle='#555';x.fillText('N° '+nro(pg.n)+'   ·   '+fdate(pg.fecha),70,360);
+  const sal=evSal(e),tipo=pg.tipo||(evPag(e)>=evTot(e)?'Pago total':'Seña');
+  x.fillStyle='#111';x.font='400 34px '+F;let y=450;
+  wrapTxt(x,'Recibimos de '+(cl.nombre||'el cliente')+' la suma de '+gs(pg.monto)+' (son guaraníes '+letras(pg.monto)+'), en concepto de '+tipo.toLowerCase()+' por el servicio de sonido e iluminación para el evento "'+(e.titulo||'Evento')+'" del '+flarga(e.fecha)+(e.lugar?', en '+e.lugar:'')+'.',W-140).forEach(l=>{x.fillText(l,70,y);y+=50});
+  if(pg.metodo){x.fillStyle='#555';x.font='500 30px '+F;x.fillText('Forma de pago: '+pg.metodo,70,y+10);y+=60}
+  y+=30;x.fillStyle='#f2f5f4';x.beginPath();x.roundRect(60,y,W-120,300,24);x.fill();
+  const row=(l,v,yy,b,col)=>{x.font=(b?'800 40px ':'500 34px ')+F;x.fillStyle=col||'#111';x.fillText(l,100,yy);x.textAlign='right';x.fillText(v,W-100,yy);x.textAlign='left'};
+  row('Total del evento',gs(evTot(e)),y+75);row('Pagado hasta hoy',gs(evPag(e)),y+150);x.strokeStyle='#cfd8d5';x.lineWidth=2;x.beginPath();x.moveTo(100,y+190);x.lineTo(W-100,y+190);x.stroke();
+  row(sal>0?'Saldo pendiente':'¡Pagado en su totalidad!',gs(sal),y+255,1,sal>0?'#d70015':'#1a7f37');
+  x.fillStyle='#111';x.font='500 30px '+F;x.textAlign='center';x.strokeStyle='#333';x.beginPath();x.moveTo(W-430,H-190);x.lineTo(W-90,H-190);x.stroke();x.fillText(c.firma||c.negocio||'',W-260,H-145);x.font='400 24px '+F;x.fillStyle='#777';x.fillText('Firma',W-260,H-110);x.textAlign='left';
+  x.font='400 24px '+F;x.fillStyle='#999';x.fillText('Gracias por confiar en nosotros.',70,H-60);
+  return await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9))}
+const reciboTxt=(e,pg)=>{const cl=cli(e.clienteId)||{},s=evSal(e);return'Estimado/a '+(cl.nombre||'')+':\n\nConfirmamos la recepción de '+gs(pg.monto)+' en concepto de '+(pg.tipo||'pago').toLowerCase()+' para su evento del '+flarga(e.fecha)+'. Le adjuntamos el comprobante N° '+nro(pg.n)+'.\n\nTotal del evento: '+gs(evTot(e))+'\nPagado: '+gs(evPag(e))+'\n'+(s>0?'Saldo pendiente: '+gs(s):'¡Pagado en su totalidad! Muchas gracias.')+'\n\nAtentamente,\n'+(S.cfg.firma||S.cfg.negocio||'')+(S.cfg.tel?'\nTel.: '+S.cfg.tel:'')};
 function evItem(e){const f=faltan(e),c=carga(e),ok=c.filter(r=>chk(e,r.k).cargado).length;
-  return`<button class="item" data-act="openEv" data-id="${e.id}">${dayBox(e.fecha)}<span style="flex:1"><b>${esc(e.titulo||'Evento')}</b><br><span class="mut">${esc(cName(e.clienteId))}${e.lugar?' · '+esc(e.lugar):''}${e.hora?' · '+esc(e.hora):''}</span></span>${f.length?'<span class="chip w">Faltan equipos</span>':`<span class="chip">${ok}/${c.length} cargado</span>`}</button>`}
+  return`<button class="item" data-act="openEv" data-id="${e.id}">${dayBox(e.fecha)}<span style="flex:1"><b>${esc(e.titulo||'Evento')}</b><br><span class="mut">${esc(cName(e.clienteId))}${e.lugar?' · '+esc(e.lugar):''}${e.hora?' · '+esc(e.hora):''}</span>${moneyLine(e)}</span><span style="display:grid;gap:6px;justify-items:end">${payChip(e)}${f.length?'<span class="chip w">Faltan equipos</span>':`<span class="chip">${ok}/${c.length} cargado</span>`}</span></button>`}
 function vInicio(){
   const t=hoy(),prox=S.eventos.filter(e=>e.fecha>=t).sort(byF),n=prox[0],m=t.slice(0,7);
   const evm=S.eventos.filter(e=>(e.fecha||'').startsWith(m)),ing=evm.reduce((s,e)=>s+(+e.pagado||0),0),gm=S.gastos.filter(g=>(g.fecha||'').startsWith(m)).reduce((s,g)=>s+(+g.monto||0),0);
@@ -318,7 +342,7 @@ function vEventos(){const [y,m]=cal.split('-').map(Number),st=(new Date(y,m-1,1)
   <h3 style="margin:18px 0 0">${fdate(sel)}</h3><div class="list">${dl.length?dl.map(evItem).join(''):'<p class="mut">Sin eventos este día.</p>'}</div>${ml.length?`<h3 style="margin-top:18px;text-transform:capitalize">Todo ${mesTxt(cal)}</h3><div class="list">${ml.map(evItem).join('')}</div>`:''}`}
 function vEv(){const e=S.eventos.find(x=>x.id===evId);if(!e){tab='eventos';return vEventos()}
   const c=carga(e),ok=c.filter(r=>chk(e,r.k).cargado).length,vu=c.filter(r=>chk(e,r.k).volvio).length,f=faltan(e),gE=S.gastos.filter(g=>g.eventoId===e.id),tg=gE.reduce((s,g)=>s+(+g.monto||0),0),cl=cli(e.clienteId);
-  const w=cl?waLink(cl.tel,`Hola ${cl.nombre}, le confirmo su evento del ${fdate(e.fecha)}${e.hora?' a las '+e.hora:''}${e.lugar?' en '+e.lugar:''}. Saludos, ${S.cfg.negocio}`):'';
+  const w=cl?waLink(cl.tel,`Hola ${cl.nombre}, le confirmo su evento del ${fdate(e.fecha)}${e.hora?' a las '+e.hora:''}${e.lugar?' en '+e.lugar:''}.${evTot(e)?' Total: '+gs(evTot(e))+'. Pagado: '+gs(evPag(e))+'. Saldo pendiente: '+gs(evSal(e))+'.':''} Saludos, ${S.cfg.negocio}`):'';
   const combos=(e.items||[]).filter(l=>l.tipo==='combo');
   return`<div class="hd"><div><span class="mut">${cuando(e.fecha)} · ${fdate(e.fecha)}${e.hora?' · '+esc(e.hora):''}</span><h2>${esc(e.titulo||'Evento')}</h2><span>${esc(cName(e.clienteId))}${e.lugar?' · '+esc(e.lugar):''}</span>${combos.length?`<div style="margin-top:6px">${combos.map(l=>`<span class="chip">${esc(l.nombre)}</span>`).join(' ')}</div>`:''}</div><button class="btn ghost" data-act="editEv" data-id="${e.id}">Editar</button></div>
   ${f.length?`<div class="card warn" style="margin-bottom:12px">⚠ No te alcanzan equipos esa fecha: ${f.map(i=>`${esc(i.nombre)} (necesitás ${i.pide}, libres ${i.lib})`).join(', ')}</div>`:''}
@@ -330,6 +354,10 @@ function vEv(){const e=S.eventos.find(x=>x.id===evId);if(!e){tab='eventos';retur
   ${(e.costos||[]).length||(e.items||[]).some(l=>l.tipo==='realq')?`<div class="card" style="margin-top:12px;border:1.5px dashed var(--soft2)"><div class="row sp"><h3>Costos internos</h3><span class="chip">Solo vos lo ves</span></div><div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div class="stat"><span>Total del evento</span><b style="font-size:22px">${gs(tot(e).total)}</b></div><div class="stat"><span>Costos</span><b style="font-size:22px">${gs(costT(e))}</b></div><div class="stat"><span>Ganancia</span><b style="font-size:22px;color:${tot(e).total-costT(e)<0?'var(--cor)':'var(--ok)'}">${gs(tot(e).total-costT(e))}</b></div></div></div>`:''}
 
 
+  <div class="card" style="margin:14px 0;display:grid;gap:12px"><div class="row sp"><h3>Cobros</h3>${payChip(e)}</div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"><div class="stat"><span>Total a cobrar</span><b style="font-size:24px">${gs(evTot(e))}</b></div><div class="stat"><span>Pagado</span><b style="font-size:24px;color:var(--ok)">${gs(evPag(e))}</b></div><div class="stat"><span>Saldo restante</span><b style="font-size:24px;color:${evSal(e)>0?'var(--cor)':'var(--ok)'}">${gs(evSal(e))}</b></div></div>
+  ${(e.pagos||[]).length?`<table class="stack"><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead><tbody>${e.pagos.map((pg,i)=>`<tr><td>${fdate(pg.fecha)}</td><td>${esc(pg.tipo)}${pg.metodo?' · '+esc(pg.metodo):''}<br><span class="mut" style="font-size:13px">Comprobante N° ${nro(pg.n)}</span></td><td class="num">${gs(pg.monto)}</td><td><span class="row" style="justify-content:flex-end"><button class="btn wa sm" data-act="recibo" data-i="${i}">Enviar comprobante</button><button class="btn ghost sm" data-act="rmPago" data-i="${i}" aria-label="Borrar pago">✕</button></span></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Todavía no registraste pagos de este evento.</p>'}
+  <div class="row"><button class="btn" data-act="addPago" data-tipo="Seña">+ Registrar seña</button><button class="btn ghost" data-act="addPago" data-tipo="Pago total">+ Pago del saldo</button></div></div>
   <div class="row"><button class="btn" data-act="ics" data-id="${e.id}">Recordatorio en el celular</button>${w?`<a class="btn wa" href="${w}" target="_blank" rel="noopener">WhatsApp al cliente</a>`:''}<button class="btn red" data-act="delEv" data-id="${e.id}">Eliminar</button></div>`}
 function vEdit(){const o=E.o,P=E.kind==='presup',ex=S[E.kind].some(x=>x.id===o.id),T=tot(o),cl=cli(o.clienteId),f=faltan(o);
   const opts=S.contactos.map(c=>`<option value="${c.id}"${c.id===o.clienteId?' selected':''}>${esc(c.nombre)}</option>`).join('');
@@ -519,6 +547,17 @@ const ACT={
     const ev={id:uid(),titulo:(cb?cb.nombre.replace(/^Combo\s*/i,'')+' · ':'')+cName(p.clienteId),fecha:p.fecha,hora:'20:00',lugar:p.lugar,clienteId:p.clienteId,items:clone(p.items),transporte:p.transporte,descuento:p.descuento,monto:tot(p).total,pagado:0,notas:'',presupId:p.id,costos:clone(p.costos||[]),chk:{}};
     upsert('eventos',ev);evId=ev.id;toast('Evento creado en el calendario');go('ev')},
   allChk:d=>{const e=S.eventos.find(x=>x.id===evId);e.chk=e.chk||{};carga(e).forEach(r=>{e.chk[r.k]={...(e.chk[r.k]||{}),[d.k]:true}});save('eventos');render()},
+  addPago:d=>{const e=S.eventos.find(x=>x.id===evId);if(!e)return;const sal=evSal(e);
+    form((d.tipo==='Seña'?'Registrar seña':'Registrar pago del saldo')+' · '+(e.titulo||'Evento'),[{k:'monto',l:'Monto recibido',t:'number',req:1,d:d.tipo==='Seña'?Math.round(evTot(e)/2/1000)*1000:sal},{k:'fecha',l:'Fecha',t:'date',d:hoy()},{k:'metodo',l:'Forma de pago',t:'select',o:['Efectivo','Transferencia','Tigo Money','Giros Claro','Billetera Personal','Otro']},{k:'tipo',l:'Concepto',t:'select',o:['Seña','Pago parcial','Pago total','Saldo final'],d:d.tipo}],{},v=>{if(!(+v.monto>0)){toast('Poné el monto recibido');return}
+      e.pagos=e.pagos&&e.pagos.length?e.pagos:(+e.pagado>0?[{n:nextRecibo(),fecha:e.fecha||hoy(),monto:+e.pagado,tipo:'Seña',metodo:''}]:[]);
+      e.pagos.push({n:nextRecibo(),fecha:v.fecha||hoy(),monto:+v.monto,metodo:v.metodo,tipo:v.tipo});e.pagado=evPag(e);save('eventos');setTimeout(()=>ACT.recibo({i:String(e.pagos.length-1)}),80)})},
+  rmPago:d=>{const e=S.eventos.find(x=>x.id===evId);ask('¿Borrar este pago?',()=>{e.pagos.splice(+d.i,1);e.pagado=evPag(e);save('eventos');render()})},
+  recibo:async d=>{const e=S.eventos.find(x=>x.id===evId),pg=e&&e.pagos[+d.i];if(!pg)return;const cl=cli(e.clienteId),txt=reciboTxt(e,pg),bl=await reciboImg(e,pg),name=clean('Comprobante '+nro(pg.n)+' '+(cl?cl.nombre:''))+'.jpg';
+    $('#modal').innerHTML=`<div class="sheet"><div class="row sp"><h3>Comprobante N° ${nro(pg.n)}</h3><button class="btn ghost sm" data-act="close">Cerrar</button></div><img src="${URL.createObjectURL(bl)}" alt="Comprobante de pago" style="width:100%;border-radius:14px;border:1px solid var(--soft2)"><div class="row"><button class="btn wa" id="rcSend">Enviar por WhatsApp</button><button class="btn ghost" id="rcSave">Guardar imagen</button></div><p class="mut" style="margin:0;font-size:14px">Se abre WhatsApp con el mensaje escrito; adjuntá la imagen del comprobante.</p></div>`;$('#modal').hidden=false;
+    $('#rcSave').onclick=()=>bajar(name,bl);
+    $('#rcSend').onclick=async()=>{try{const f=new File([bl],name,{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}}catch(x){if(x&&x.name==='AbortError')return}
+      if(HOST){saveMsg='Se abrió la carpeta con el comprobante. Arrastralo al chat de WhatsApp.';await hostSave(name,bl,'Comprobantes',{reveal:true})}else await bajar(name,bl);
+      const w=cl?waLink(cl.tel,txt):'';if(w)window.open(w,'_blank');else toast('El cliente no tiene teléfono cargado')}},
   pago:d=>{const e=S.eventos.find(x=>x.id===d.id);form('Cobro · '+(e.titulo||'Evento'),[{k:'monto',l:'Monto acordado',t:'number'},{k:'pagado',l:'Total cobrado hasta ahora',t:'number'}],e,v=>{Object.assign(e,v);save('eventos')})},
   ics:d=>{const e=S.eventos.find(x=>x.id===d.id);bajar(clean(e.titulo||'evento')+'.ics',ics(e))},
   day:d=>{sel=d.f;render()},calM:d=>{const [y,m]=cal.split('-').map(Number),n=new Date(y,m-1+(+d.d),1);cal=n.getFullYear()+'-'+pad(n.getMonth()+1);render()},
